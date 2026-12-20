@@ -63,7 +63,29 @@ function freshSquadMembers(r) {
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    return s && (s.player === null || s.player?.pts !== undefined) ? s : null;
+    if (!s || !(s.player === null || s.player?.pts !== undefined)) return null;
+    // Migrate older saves: add territories that were added after the save was made
+    if (s.player && s.world?.territories) {
+      TERRITORIES.forEach((t) => {
+        if (!s.world.territories[t.id]) {
+          const energy = {};
+          COLLEGE_IDS.forEach((c) => (energy[c] = Math.round(300 + Math.random() * 500)));
+          energy[s.player.college] = Math.round(400 + Math.random() * 300);
+          const owner = Object.entries(energy).sort((x, y) => y[1] - x[1])[0][0];
+          s.world.territories[t.id] = { energy, owner };
+        }
+        COLLEGE_IDS.forEach((c) => {
+          if (s.world.territories[t.id].energy[c] === undefined) s.world.territories[t.id].energy[c] = 200;
+        });
+      });
+      s.world.dodged = s.world.dodged || {};
+      s.player.levels = s.player.levels || {};
+      s.player.tutorials = s.player.tutorials || [];
+      s.player.dailyRun = s.player.dailyRun || { date: null, done: {} };
+      s.player.daily = s.player.daily || { next: 0, last: null };
+      s.player.fairplay = s.player.fairplay || { score: 100, flags: [] };
+    }
+    return s;
   } catch {
     return null;
   }
