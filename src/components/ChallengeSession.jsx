@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Zap, ShieldAlert, RotateCcw, BatteryLow } from "lucide-react";
+import { Play, Zap, ShieldAlert, RotateCcw, BatteryLow, BookOpen, ChevronDown, Lock } from "lucide-react";
 import { GAME_COMPONENTS } from "../games/index.js";
-import { GAMES, POTS, potMath } from "../data/world.js";
+import { GAMES, POTS, potMath, LEVELS } from "../data/world.js";
 import { sfx } from "../lib/sound.js";
 import { rng, fmt } from "../lib/utils.js";
 import { useGame } from "../store/GameContext.jsx";
@@ -15,7 +15,9 @@ const CURSE_GAMES = ["reaction", "logic", "memory"];
 export default function ChallengeSession({
   game, seed, color, title, subtitle, targetText, badges = [],
   rival, stakes = { enabled: false }, curses = false, onFinish, renderResult,
+  level = 1, levelPicker = null, tutorial = null,
 }) {
+  const [showHow, setShowHow] = useState(false);
   const { canStake, flagCheat, flash, player } = useGame();
   const [phase, setPhase] = useState("intro");
   const [count, setCount] = useState(3);
@@ -138,7 +140,45 @@ export default function ChallengeSession({
         <p className="text-xs uppercase tracking-[0.25em] text-white/40">{subtitle}</p>
         <h1 className="mt-2 font-display text-3xl font-bold">{title}</h1>
         <p className="mt-2 text-white/60">{meta.verb}</p>
-        {targetText && <p className="glass mt-5 px-4 py-3 text-sm text-white/80">{targetText}</p>}
+        {levelPicker && (
+          <div className="glass mt-5 p-4 text-left">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-semibold">Territory level</p>
+              <p className="text-xs" style={{ color: LEVELS[level - 1].color }}>{LEVELS[level - 1].name} · {Math.round((1 + (level - 1) * 0.25) * 100)}% energy</p>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {LEVELS.map((l) => {
+                const locked = l.n > levelPicker.max;
+                return (
+                  <button key={l.n} disabled={locked} onClick={() => { levelPicker.onPick(l.n); sfx.tap(); }}
+                    className={`press flex flex-col items-center rounded-xl py-2 text-xs font-bold ${level === l.n ? "bg-white text-black" : "bg-white/[0.06] text-white/60"}`}>
+                    {locked ? <Lock size={13} className="my-0.5" /> : <span className="text-sm">{"★".repeat(Math.min(l.n, 3))}{l.n > 3 ? `+${l.n - 3}` : ""}</span>}
+                    <span className="mt-0.5 text-[10px] font-semibold">{l.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[11px] text-white/40">Win at your highest level to unlock the next. Harder levels pay more energy & XP.</p>
+          </div>
+        )}
+        {targetText && <p className="glass mt-3 px-4 py-3 text-sm text-white/80">{targetText}</p>}
+        {tutorial && (
+          <div className="glass mt-3 overflow-hidden text-left">
+            <button onClick={() => setShowHow((v) => !v)} className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold">
+              <span className="flex items-center gap-2"><BookOpen size={15} className="text-rose-300" /> How to play</span>
+              <ChevronDown size={16} className={`transition ${showHow ? "rotate-180" : ""}`} />
+            </button>
+            {showHow && (
+              <div className="rise border-t border-white/[0.06] p-4">
+                <img src={tutorial.img} alt={tutorial.title} className="w-full rounded-2xl" />
+                <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-white/75">
+                  {tutorial.steps.map((st) => <li key={st}>{st}</li>)}
+                </ol>
+                <p className="mt-2 text-xs text-rose-200/80">💡 {tutorial.tip}</p>
+              </div>
+            )}
+          </div>
+        )}
 
         {stakes.enabled && (
           <div className="glass mt-3 p-4 text-left">
@@ -224,7 +264,7 @@ export default function ChallengeSession({
           </div>
         )}
         <div className={`curse-wrap ${flip ? "flipped" : ""}`}>
-          <Game key={runKey} seed={seed} color={color} onEnd={end} onScore={setLive} />
+          <Game key={runKey} seed={seed} color={color} onEnd={end} onScore={setLive} level={level} />
         </div>
 
         {battery && (

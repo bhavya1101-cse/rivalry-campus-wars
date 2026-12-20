@@ -28,7 +28,7 @@ export const TERRITORIES = [
   { id: "speed", name: "Speed Zone", game: "reaction", x: 0, y: 0, tagline: "Reflexes win wars" },
   { id: "brain", name: "Brain Fortress", game: "memory", x: 1, y: 0, tagline: "Only sharp minds hold it" },
   { id: "vault", name: "Bomb Vault", game: "vault", x: 2, y: 0, tagline: "Count in your head. Cut at 3.00" },
-  { id: "arena", name: "The Colosseum", game: "reaction", x: 0.5, y: 1, tagline: "The heart of the war" },
+  { id: "arena", name: "The Colosseum", game: "reaction", x: 0.5, y: 1, tagline: "Reflex Rush, but harder", levelOffset: 1 },
   { id: "mystery", name: "Mystery Island", game: "random", x: 1.5, y: 1, tagline: "Random game · 2× energy", bonus: 2 },
   { id: "chaos", name: "Chaos District", game: "chaos", x: 2.5, y: 1, tagline: "Survive campus chaos" },
   { id: "library", name: "Old Library", game: "logic", x: 1, y: 2, tagline: "Numbers never lie" },
@@ -80,3 +80,57 @@ export function potMath(pot, revenge = false) {
 
 export const tierFor = (xp) => [...TIERS].reverse().find((t) => xp >= t.min) || TIERS[0];
 export const levelFor = (xp) => Math.floor(xp / 150) + 1;
+
+// ---- Territory levels (each territory has 5) ----
+export const LEVELS = [
+  { n: 1, name: "Recruit", color: "#a8a29e" },
+  { n: 2, name: "Cadet", color: "#86efac" },
+  { n: 3, name: "Warrior", color: "#7dd3fc" },
+  { n: 4, name: "Elite", color: "#c4b5fd" },
+  { n: 5, name: "Legend", color: "#fcd34d" },
+];
+export const MAX_LEVEL = 5;
+// Higher levels: harder game, tougher rival, more energy and XP
+export const levelBoost = (lvl) => 1 + (lvl - 1) * 0.25;
+export const rivalScale = (lvl) => 1 + (lvl - 1) * 0.15;
+
+// ---- Tutorials: one per territory (text + picture in /public/tutorials) ----
+export const TUTORIALS = {
+  speed: { game: "reaction", img: "/tutorials/speed.svg", title: "Speed Zone · Reflex Rush",
+    goal: "Score more than the rival in 18 seconds.",
+    steps: ["Tap glowing green circles before they shrink away (+10).", "Gold circles are worth +50.", "Never tap a red 💣 bomb (−40 and your combo breaks).", "5 hits in a row = 2X points, 10 in a row = 3X."],
+    tip: "Don't chase every target — protect your combo." },
+  brain: { game: "memory", img: "/tutorials/brain.svg", title: "Brain Fortress · Pattern Lock",
+    goal: "Survive as many rounds as you can.",
+    steps: ["Watch the tiles light up in order.", "Tap them back in the same order.", "Each round adds one more step.", "One wrong tap ends the game."],
+    tip: "Say the positions in your head: 'top-left, middle, bottom-right'." },
+  vault: { game: "vault", img: "/tutorials/vault.svg", title: "Bomb Vault · Blind Defuse",
+    goal: "Cut 3 wires as close to 3.00 seconds as possible.",
+    steps: ["The timer starts at 0.00 and counts up.", "At 1.20s it glitches to ?.?? — now you're blind.", "Count in your head and tap CUT at exactly 3.00s.", "Closer = more points (up to 100 per wire)."],
+    tip: "Count 'one-Mississippi, two-Mississippi…' from the moment it starts." },
+  arena: { game: "reaction", img: "/tutorials/arena.svg", title: "The Colosseum · Reflex Rush+",
+    goal: "Same as Speed Zone, but it starts one level harder.",
+    steps: ["Targets vanish faster and bombs appear more often.", "Hit green, dodge red, chain combos.", "Win here to prove you're a Legend."],
+    tip: "Warm up in Speed Zone first." },
+  mystery: { game: "random", img: "/tutorials/mystery.svg", title: "Mystery Island · Random game",
+    goal: "You get a surprise game — and 2× energy for your college.",
+    steps: ["Tap Attack to spin a random game.", "Read its one-line rule on the start screen.", "Every point counts double for the territory."],
+    tip: "Great for quick captures — the 2× adds up fast." },
+  chaos: { game: "chaos", img: "/tutorials/chaos.svg", title: "Chaos District · Campus Troll Test",
+    goal: "Survive 3 funny 5-second rounds.",
+    steps: ["Attendance Panic: tap PRESENT! fast to keep attendance above 75%.", "Fake Ad Sniper: close the ad — only the small grey ✕ is real.", "Reverse Psychology: do NOT click the big red button. Just wait."],
+    tip: "Round 3 is about self-control, not speed." },
+  library: { game: "logic", img: "/tutorials/library.svg", title: "Old Library · Quick Calc",
+    goal: "Answer as many as you can in 30 seconds.",
+    steps: ["Two sums appear side by side.", "Tap the side with the BIGGER answer (or use ← →).", "Right = +10 plus a streak bonus, wrong = −5."],
+    tip: "Estimate — you don't need the exact answer." },
+  streak: { game: "streak", img: "/tutorials/streak.svg", title: "Streak City · Daily check-in",
+    goal: "Show up every day to hold it for your college.",
+    steps: ["Tap Check in once a day — no game needed.", "Your streak adds extra energy each day.", "Every 3-day streak earns a shield that saves you if you miss a day."],
+    tip: "Check in first thing every morning." },
+};
+
+// ---- Daily Run: the same 5 rounds for everyone, new every midnight ----
+export const DAILY_RUN = ["reaction", "memory", "vault", "chaos", "logic"];
+export const DAILY_RUN_PTS = 100;
+export const DAILY_RUN_BONUS = 500;

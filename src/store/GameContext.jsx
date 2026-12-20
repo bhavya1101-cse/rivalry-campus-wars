@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { COLLEGE_IDS, COLLEGES, TERRITORIES, BOT_NAMES, AVATARS, tierFor, potMath, START_PTS, AD_REWARD, DAILY_REWARDS } from "../data/world.js";
+import { COLLEGE_IDS, COLLEGES, TERRITORIES, BOT_NAMES, AVATARS, tierFor, potMath, START_PTS, AD_REWARD, DAILY_REWARDS, levelBoost, MAX_LEVEL, LEVELS, TUTORIALS, DAILY_RUN, DAILY_RUN_PTS, DAILY_RUN_BONUS } from "../data/world.js";
 import { rng, code, today, pick } from "../lib/utils.js";
 import { sfx } from "../lib/sound.js";
 import { socket, ask, playerId } from "../lib/socket.js";
@@ -280,6 +280,7 @@ export function GameProvider({ children }) {
         tag, avatar, college, xp: 0, pts: START_PTS, streak: 0, lastDay: null, shields: 0,
         titles: [], history: [], best: {}, comebackBoost: false, played: 0, wins: 0, revengeWins: 0,
         daily: { next: 0, last: null }, fairplay: { score: 100, flags: [] }, joinedAt: Date.now(),
+        levels: {}, tutorials: [], dailyRun: { date: null, done: {} }, runStreak: 0, lastRun: null,
       },
       world: freshWorld(college),
       missions: freshMissions(),
@@ -296,14 +297,14 @@ export function GameProvider({ children }) {
   };
 
   /** Record a finished battle and settle the match pot. */
-  const finishChallenge = ({ tid, game, score, target, mode = "war", multiplier = 1, label, pot = 0, revenge = false }) =>
+  const finishChallenge = ({ tid, game, score, target, mode = "war", multiplier = 1, label, pot = 0, revenge = false, level = 1 }) =>
     update((s) => {
       const p = s.player;
       const me = p.college;
       const result = { score, target, won: score >= target, newTitles: [], captured: false, defended: false, comeback: false };
 
       const boost = p.comebackBoost ? 1.2 : 1;
-      const energy = Math.round(score * multiplier * boost);
+      const energy = Math.round(score * multiplier * boost * levelBoost(level));
       result.energy = energy;
       result.boosted = boost > 1;
       p.comebackBoost = false;
@@ -348,7 +349,16 @@ export function GameProvider({ children }) {
         s.world.feed = s.world.feed.slice(0, 40);
       }
 
-      let xp = 20 + Math.round(score / 8);
+      // Territory levels: winning at your highest level unlocks the next one
+      if (result.won && tid && mode !== "practice") {
+        p.levels = p.levels || {};
+        const cur = p.levels[tid] || 1;
+        if (level >= cur && cur < MAX_LEVEL) {
+          p.levels[tid] = cur + 1;
+          result.levelUp = LEVELS[cur].name;
+        }
+      }
+      let xp = Math.round((20 + Math.round(score / 8)) * (1 + (level - 1) * 0.2));
       if (result.won) {
         xp += 30;
         p.wins += 1;
@@ -443,6 +453,50 @@ export function GameProvider({ children }) {
     flash(`+${amount.toLocaleString("en-IN")} PTS`, { kind: "reward", sub: `Day ${day + 1} reward claimed` });
   };
 
+  /** Finishing a practice round marks that territory's tutorial as done. All 8 = 300 PTS. */
+  const practiceDone = (tid) => {
+    const p = stateRef.current.player;
+    if ((p.tutorials || []).includes(tid)) return;
+    const all = update((s) => {
+      s.player.tutorials = [...(s.player.tutorials || []), tid];
+      s.player.xp += 15;
+      const done = Object.keys(TUTORIALS).every((t) => s.player.tutorials.includes(t));
+      if (done) s.player.pts += 300;
+      return done;
+    });
+    if (all) {
+      sfx.claim();
+      flash("All 8 tutorials complete!", { kind: "reward", sub: "+300 PTS" });
+    } else flash("Tutorial complete", { kind: "success", sub: `${TUTORIALS[tid].title.split(" · ")[0]} ✓ · +15 XP` });
+  };
+
+  /** Daily Run: same 5 rounds for everyone today. +100 PTS each, +500 for all 5. */
+  const dailyRunDone = (game, score, cityAvg) => {
+    const today_ = today();
+    const out = update((s) => {
+      const p = s.player;
+      if (!p.dailyRun || p.dailyRun.date !== today_) p.dailyRun = { date: today_, done: {} };
+      const first = p.dailyRun.done[game] === undefined;
+      p.dailyRun.done[game] = Math.max(score, p.dailyRun.done[game] || 0);
+      if (!first) return { first };
+      p.pts += DAILY_RUN_PTS;
+      p.xp += 20;
+      const complete = DAILY_RUN.every((g) => p.dailyRun.done[g] !== undefined);
+      if (complete) {
+        p.pts += DAILY_RUN_BONUS;
+        p.runStreak = p.lastRun === yesterday() ? (p.runStreak || 0) + 1 : 1;
+        p.lastRun = today_;
+      }
+      touchStreak(s);
+      return { first, complete, beat: score >= cityAvg };
+    });
+    if (out.complete) {
+      sfx.claim();
+      flash("Daily Run complete!", { kind: "reward", sub: `+${DAILY_RUN_BONUS} PTS bonus · come back tomorrow` });
+    }
+    return out;
+  };
+
   const watchAd = () => setModal({ type: "ad" });
   const finishAd = () => {
     update((s) => {
@@ -531,7 +585,7 @@ export function GameProvider({ children }) {
   const value = {
     ...state,
     island, flash, notify, modal, setModal, online, connected, me, rallySquad,
-    join, canStake, finishChallenge, flagCheat, requestRevenge, checkIn, claimDaily, watchAd, finishAd,
+    join, canStake, finishChallenge, practiceDone, dailyRunDone, flagCheat, requestRevenge, checkIn, claimDaily, watchAd, finishAd,
     claimMission, sentDuel, createSquad, joinSquad, leaveSquad, saveTournament, dismissAway,
     triggerAttack, drainPoints, reset,
     college: state.player ? COLLEGES[state.player.college] : null,

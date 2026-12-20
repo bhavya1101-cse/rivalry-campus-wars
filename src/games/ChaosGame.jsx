@@ -14,7 +14,9 @@ const ROUNDS = [
 const TAUNTS = ["DO NOT CLICK", "Free 500 PTS 👀", "Your crush liked this", "Click to bunk class", "Results are out!", "DO NOT CLICK"];
 
 // Campus Troll Test: three 5-second student-life micro rounds (max 300).
-export default function ChaosGame({ seed, onEnd, onScore }) {
+export default function ChaosGame({ seed, onEnd, onScore, level = 1 }) {
+  const L = Math.max(1, Math.min(5, level)) - 1;
+  const resistMs = RESIST_MS + L * 300;
   const r = useMemo(() => rng("chaos-" + seed), [seed]);
   const realX = useMemo(() => Math.floor(rng("chaosx-" + seed)() * 4), [seed]);
   const [round, setRound] = useState(0);
@@ -33,7 +35,7 @@ export default function ChaosGame({ seed, onEnd, onScore }) {
   const settled = useRef(false);
 
   const meta = ROUNDS[round];
-  const limit = meta?.id === "reverse" ? RESIST_MS : ROUND_MS;
+  const limit = meta?.id === "reverse" ? resistMs : ROUND_MS;
 
   const settle = (pts, note) => {
     if (settled.current) return;
@@ -81,7 +83,7 @@ export default function ChaosGame({ seed, onEnd, onScore }) {
       const e = now - startedAt.current;
       setElapsed(e);
       if (meta.id === "attendance") {
-        attRef.current = Math.max(0, attRef.current - dt * 0.016);
+        attRef.current = Math.max(0, attRef.current - dt * 0.016 * (1 + L * 0.15));
         if (attRef.current >= 75) aboveMs.current += dt;
         setAtt(attRef.current);
       }
@@ -196,7 +198,7 @@ export default function ChaosGame({ seed, onEnd, onScore }) {
             >
               {TAUNTS[taunt]}
             </button>
-            <p className="text-sm text-white/40">Resist for {Math.max(0, (RESIST_MS - elapsed) / 1000).toFixed(1)}s</p>
+            <p className="text-sm text-white/40">Resist for {Math.max(0, (resistMs - elapsed) / 1000).toFixed(1)}s</p>
           </div>
         )}
       </div>

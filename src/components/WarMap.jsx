@@ -10,7 +10,7 @@ const hexPath = (cx, cy, r) =>
 
 const ICON = { reaction: "⚡", memory: "🧠", logic: "🔢", random: "❓", streak: "🔥" };
 
-export default function WarMap({ territories, me, revengeTid, selected, onSelect }) {
+export default function WarMap({ territories, me, revengeTid, selected, onSelect, levels = {} }) {
   const pos = (t) => ({ cx: 80 + t.x * (W + 8), cy: 80 + t.y * (R * 1.5 + 6) });
   return (
     <svg viewBox="-4 2 456 352" className="w-full select-none" role="img" aria-label="Campus war map">
@@ -51,6 +51,7 @@ export default function WarMap({ territories, me, revengeTid, selected, onSelect
             <text x={cx} y={cy - 14} textAnchor="middle" fontSize="20">{ICON[t.game]}</text>
             <text x={cx} y={cy + 10} textAnchor="middle" fontSize="11.5" fontWeight="600" fill="#fff">{t.name}</text>
             <text x={cx} y={cy + 26} textAnchor="middle" fontSize="10" fontWeight="700" fill={owner.color} letterSpacing="1">{owner.name}</text>
+            {t.game !== "streak" && <text x={cx} y={cy + 42} textAnchor="middle" fontSize="9" fill="#fcd34d">{"★".repeat(Math.min(5, (levels[t.id] || 1) + (t.levelOffset || 0)))}</text>}
             {isRevenge && <text x={cx} y={cy - 36} textAnchor="middle" fontSize="9" fontWeight="700" fill="#f87171" letterSpacing="1.5">LOST</text>}
             {!isRevenge && contested && <text x={cx} y={cy - 36} textAnchor="middle" fontSize="9" fontWeight="700" fill="#fbbf24" letterSpacing="1.5">CONTESTED</text>}
           </g>

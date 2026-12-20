@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Swords, Flame, Shield, Gift, Radio, Target } from "lucide-react";
 import { useGame } from "../store/GameContext.jsx";
-import { COLLEGES, COLLEGE_IDS, TERRITORIES, levelFor, tierFor } from "../data/world.js";
+import { COLLEGES, COLLEGE_IDS, TERRITORIES, levelFor, tierFor, LEVELS, TUTORIALS } from "../data/world.js";
+import { TodaysRun } from "./Daily.jsx";
+import { GraduationCap } from "lucide-react";
 import WarMap, { gameLabel } from "../components/WarMap.jsx";
 import { Bar, CollegeDot, Panel } from "../components/ui.jsx";
 import { fmt, timeAgo, today } from "../lib/utils.js";
@@ -35,6 +37,10 @@ function TerritoryCard({ tid }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-white/40">{gameLabel(t)}{t.bonus ? " · 2× energy" : ""}</p>
+          {t.game !== "streak" && (() => {
+            const lv = Math.min(5, (player.levels?.[tid] || 1) + (t.levelOffset || 0));
+            return <p className="mt-1 text-xs font-semibold" style={{ color: LEVELS[lv - 1].color }}>{"★".repeat(lv)}<span className="text-white/20">{"★".repeat(5 - lv)}</span> · {LEVELS[lv - 1].name}</p>;
+          })()}
           <h3 className="mt-1 font-display text-2xl font-bold">{t.name}</h3>
           <p className="text-sm text-white/50">{t.tagline}</p>
         </div>
@@ -60,6 +66,11 @@ function TerritoryCard({ tid }) {
 
       {!mine && t.game !== "streak" && <p className="mt-4 text-sm text-white/60">{fmt(gap)} energy to capture it.</p>}
 
+      {!(player.tutorials || []).includes(tid) && (
+        <Link to={tid === "streak" ? "/learn" : `/practice/${tid}`} className="mt-4 block text-center text-xs text-rose-300 underline">
+          New here? Learn {TUTORIALS[tid].title.split(" · ")[0]} first (no stakes)
+        </Link>
+      )}
       <button onClick={go} disabled={t.game === "streak" && checkedIn}
         className="btn-glow mt-5 w-full" style={{ "--c": isRevenge ? "#ef4444" : COLLEGES[player.college].color }}>
         {t.game === "streak" ? <Flame size={17} /> : <Swords size={17} />} {cta}
@@ -105,7 +116,7 @@ export default function WarRoom() {
 
         {/* Map */}
         <div className="panel overflow-hidden p-3 md:p-5">
-          <WarMap territories={world.territories} me={player.college} revengeTid={world.revenge?.endsAt > Date.now() ? world.revenge.tid : null} selected={selected} onSelect={setSelected} />
+          <WarMap territories={world.territories} me={player.college} revengeTid={world.revenge?.endsAt > Date.now() ? world.revenge.tid : null} selected={selected} onSelect={setSelected} levels={player.levels || {}} />
         </div>
 
         {/* Standings: top 4 + you */}
@@ -125,6 +136,13 @@ export default function WarRoom() {
 
       <aside className="space-y-5">
         <Panel><TerritoryCard tid={selected} /></Panel>
+
+        <TodaysRun />
+
+        <Link to="/learn" className="glass flex items-center justify-between px-5 py-4">
+          <span className="flex items-center gap-2.5 text-sm font-semibold"><GraduationCap size={17} className="text-rose-300" /> How to play · tutorials</span>
+          <span className="text-xs text-white/50">{(player.tutorials || []).length}/8 done</span>
+        </Link>
 
         <Panel title={<span className="flex items-center gap-2"><Target size={15} /> Daily missions</span>} action={<span className="text-xs text-white/40">resets daily</span>}>
           <div className="space-y-4">

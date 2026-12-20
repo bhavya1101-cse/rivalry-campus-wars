@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
 import { ArrowLeft, RotateCcw, Send, Map, Loader2, ShieldOff } from "lucide-react";
 import { useGame } from "../store/GameContext.jsx";
-import { COLLEGES, TERRITORIES, GAMES, BOT_NAMES } from "../data/world.js";
+import { COLLEGES, TERRITORIES, GAMES, BOT_NAMES, TUTORIALS, LEVELS, rivalScale } from "../data/world.js";
 import ChallengeSession from "../components/ChallengeSession.jsx";
 import ResultScreen, { titleNotes, potStat } from "../components/ResultScreen.jsx";
 import { TARGETS, PLAYABLE } from "../games/index.js";
@@ -75,6 +75,9 @@ export default function Play() {
   const [round, setRound] = useState(0);
   const isRevenge = qs.get("revenge") === "1" && world.revenge?.tid === tid && world.revenge.endsAt > Date.now();
   const [consented, setConsented] = useState(!isRevenge);
+  const maxLevel = Math.min(5, (player.levels?.[tid] || 1) + (t?.levelOffset || 0));
+  const [level, setLevel] = useState(maxLevel);
+  useEffect(() => setLevel(maxLevel), [maxLevel]);
 
   const game = useMemo(() => (t?.game === "random" ? pick(PLAYABLE) : t?.game), [tid, round]);
   const seed = useMemo(() => newSeed(), [tid, round]);
@@ -92,7 +95,7 @@ export default function Play() {
   const rivalCollege = isRevenge ? world.revenge.from : owner !== player.college
     ? owner
     : Object.entries(st.energy).filter(([c]) => c !== player.college).sort((a, b) => b[1] - a[1])[0][0];
-  const target = Math.max(TARGETS[game], Math.round((player.best[game] || 0) * 0.8));
+  const target = Math.round(Math.max(TARGETS[game], (player.best[game] || 0) * 0.7) * rivalScale(level));
   const rival = { name: `${pick(BOT_NAMES, rng(seed))} · ${rivalCollege}`, color: COLLEGES[rivalCollege].color, score: target };
 
   const badges = [
@@ -136,7 +139,10 @@ export default function Play() {
               : `Beat ${target} to win the pot. ${fmt(gap)} energy captures ${t.name}.`
           }
           badges={badges}
-          onFinish={(score, stake) => finishChallenge({ tid, game, score, target, multiplier, mode: isRevenge ? "revenge" : "war", label: t.name, ...stake })}
+          level={level}
+          levelPicker={{ max: maxLevel, onPick: setLevel }}
+          tutorial={{ ...TUTORIALS[tid], ...(t.game === "random" ? { steps: [`This spin: ${GAMES[game].name} — ${GAMES[game].verb}.`, ...TUTORIALS[tid].steps.slice(2)] } : {}) }}
+          onFinish={(score, stake) => finishChallenge({ tid, game, score, target, multiplier, mode: isRevenge ? "revenge" : "war", label: `${t.name} · ${LEVELS[level - 1].name}`, level, ...stake })}
           renderResult={(r) => {
             const captured = r.captured;
             const headline = r.comeback ? "REVENGE COMPLETE" : captured ? "Territory captured!" : r.defended ? "Defended!" : r.won ? "Victory" : "So close.";
@@ -153,6 +159,7 @@ export default function Play() {
               !r.newBest && r.best > 0 && r.best - r.score <= 40 && { icon: "flame", text: `Only ${r.best - r.score} points from your personal best (${r.best}).` },
               r.fuel && { icon: "flame", text: "Comeback fuel: +15 XP and +20% energy on your next run." },
               r.boosted && { icon: "spark", text: "Comeback boost applied: +20% energy." },
+              r.levelUp && { icon: "crown", text: `${t.name} level unlocked: ${r.levelUp}! Harder rival, more energy.` },
               r.tierUp && { icon: "crown", text: `Rank up! You reached ${r.tierUp}.` },
               r.streakNote && { icon: "shield", text: r.streakNote },
               ...titleNotes(r.newTitles),

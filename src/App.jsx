@@ -11,6 +11,8 @@ import Squad from "./pages/Squad.jsx";
 import Ranks from "./pages/Ranks.jsx";
 import Profile from "./pages/Profile.jsx";
 import LiveRoom from "./pages/LiveRoom.jsx";
+import Learn, { Practice } from "./pages/Learn.jsx";
+import Daily from "./pages/Daily.jsx";
 
 export default function App() {
   const { player, squad, joinSquad } = useGame();
@@ -39,6 +41,9 @@ export default function App() {
         <Route path="/play/:tid" element={<Play />} />
         <Route path="/duel" element={<Duel />} />
         <Route path="/room" element={<LiveRoom />} />
+        <Route path="/learn" element={<Learn />} />
+        <Route path="/practice/:tid" element={<Practice />} />
+        <Route path="/daily/:game" element={<Daily />} />
         <Route path="/room/:code" element={<LiveRoom key="room" />} />
         <Route path="/tournaments" element={<TournamentList />} />
         <Route path="/tournaments/:id" element={<TournamentDetail />} />

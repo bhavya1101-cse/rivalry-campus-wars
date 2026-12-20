@@ -55,6 +55,26 @@ Students play a quick game, check the leaderboard and leave. There is:
 
 A **live ghost bar** races your score against the rival's during every battle, and rivals can hit you with **sabotage curses** (Screen Flip or a fake iOS "Low Battery" alert).
 
+## ⭐ Territory levels (so it never gets boring)
+
+Every territory has **5 levels**: Recruit → Cadet → Warrior → Elite → Legend. Win at your highest level to unlock the next one. Higher levels have:
+- a **harder game**: faster targets and more bombs, faster sequences, a timer that hides earlier, harder sums, faster attendance drain
+- a **tougher rival** (+15% target per level)
+- **more reward**: +25% energy and +20% XP per level
+
+Stars on the map show your level in each territory. The Colosseum always starts one level harder.
+
+## 📚 Tutorials (inspired by BEYND Arena)
+
+- The **home page** explains the game flow and has **text and picture tutorials for all 8 territories**.
+- A **Learn** hub shows "x/8 done", and each tutorial has a **practice round with nothing at stake**. Finishing all 8 gives +300 PTS.
+- Every battle's start screen has a **"How to play"** dropdown with the territory's picture and rules.
+- The territory card nudges new players: "New here? Learn it first".
+
+## 📅 Today's Run (daily challenge)
+
+**The same 5 rounds for everyone, new every midnight** (seeded by date). You race the "Hyderabad average", earn +100 PTS per round and a **+500 bonus** for finishing all 5, and build a run streak.
+
 ## 🪙 Points economy
 
 | Pot | Normal battle (each side stakes 50%) | Revenge battle (each side stakes 25% + 2× bonus) |
@@ -142,6 +162,20 @@ npm run build    # production build in dist/
 4. Play **Bomb Vault** (cut at 3.00s blind) or **Chaos District** for a laugh.
 5. **Profile → Demo controls:** *Simulate cheat alert* (siren plus FairPlay alert) → *Drain to 0 PTS* → start a battle → recovery modal → **watch ad +250** → you can afford a 1K revenge again.
 6. **Ranks** → Colleges → tap BVRIT → campus board ("You are #N") → All Hyderabad → **Duel** a rival.
+
+## 🧲 Retention roadmap (next ideas)
+
+| Idea | Why it brings students back |
+|---|---|
+| **Seasons** (4 weeks) with a college trophy and a season pass | A fresh start and a long-term goal |
+| **Arena Live**: a big-screen fest mode where the whole hall plays on phones | Turns college fests into RIVALRY events |
+| **Ranked duels** with a rating (ELO) | Fair matches against players of similar skill |
+| **Revenge push notifications** ("CVR just took Speed Zone") | Pulls players back at the exact emotional moment |
+| **Weekly college vs college finals** every Sunday | An appointment to come back to |
+| **Cosmetics**: avatar frames, map skins, victory emotes | Identity and status without pay-to-win |
+| **Mentor bonus**: senior + junior squads earn extra energy | Builds real campus community |
+| **Streak repair** via a friend's referral | Social rescue instead of a lost streak |
+| **New territories** (e.g. Spell Path, BrainSprint) plugged into the same level system | Endless content on one framework |
 
 ## 🔮 What's next
 

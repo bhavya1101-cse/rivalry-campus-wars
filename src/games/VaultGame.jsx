@@ -12,7 +12,10 @@ const WIRES = [
 ];
 
 // Blind Defuse: the timer hides at 1.20s. Count in your head and cut at exactly 3.00s. 3 wires, max 300.
-export default function VaultGame({ onEnd, onScore }) {
+export default function VaultGame({ onEnd, onScore, level = 1 }) {
+  const L = Math.max(1, Math.min(5, level)) - 1;
+  const HIDE = Math.max(0.6, HIDE_AT - L * 0.15);
+  const STRICT = 120 + L * 25;
   const [wire, setWire] = useState(0);
   const [phase, setPhase] = useState("arm"); // arm | live | cut
   const [t, setT] = useState(0);
@@ -43,11 +46,11 @@ export default function VaultGame({ onEnd, onScore }) {
     const loop = () => {
       const s = (performance.now() - start.current) / 1000;
       setT(s);
-      if (s < HIDE_AT && s - lastPulse >= 0.4) {
+      if (s < HIDE && s - lastPulse >= 0.4) {
         lastPulse = s;
         sfx.pulse();
       }
-      if (s >= HIDE_AT) {
+      if (s >= HIDE) {
         if (!glitched) {
           glitched = true;
           sfx.glitch();
@@ -65,7 +68,7 @@ export default function VaultGame({ onEnd, onScore }) {
     if (cutRef.current) return;
     cutRef.current = true;
     const off = cutAt === null ? null : Math.abs(cutAt - TARGET);
-    const pts = off === null ? 0 : Math.max(0, Math.round(100 - off * 120));
+    const pts = off === null ? 0 : Math.max(0, Math.round(100 - off * STRICT));
     totalRef.current += pts;
     setTotal(totalRef.current);
     onScore?.(totalRef.current);
@@ -86,7 +89,7 @@ export default function VaultGame({ onEnd, onScore }) {
 
   const last = results[results.length - 1];
   const w = WIRES[wire];
-  const shown = phase === "live" ? (t < HIDE_AT ? t.toFixed(2) : glitch) : phase === "cut" && last ? (last.cutAt === null ? "BOOM" : last.cutAt.toFixed(2)) : "0.00";
+  const shown = phase === "live" ? (t < HIDE ? t.toFixed(2) : glitch) : phase === "cut" && last ? (last.cutAt === null ? "BOOM" : last.cutAt.toFixed(2)) : "0.00";
 
   return (
     <div>
@@ -95,7 +98,7 @@ export default function VaultGame({ onEnd, onScore }) {
         <p className="text-sm text-white/50">
           {phase === "arm" ? `Arming ${w.name.toLowerCase()} wire…` : phase === "live" ? "Count to 3.00 in your head" : last?.cutAt === null ? "Too late!" : `${last.off.toFixed(2)}s off · +${last.pts}`}
         </p>
-        <div className={`rounded-3xl border border-white/10 bg-black/50 px-8 py-5 font-mono text-6xl font-bold tabular-nums tracking-wider ${phase === "live" && t >= HIDE_AT ? "glitch text-red-400" : "text-white"}`}>
+        <div className={`rounded-3xl border border-white/10 bg-black/50 px-8 py-5 font-mono text-6xl font-bold tabular-nums tracking-wider ${phase === "live" && t >= HIDE ? "glitch text-red-400" : "text-white"}`}>
           {shown}
           <span className="text-2xl text-white/40">s</span>
         </div>

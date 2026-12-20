@@ -7,7 +7,8 @@ const DURATION = 18000;
 const GREEN = "#4ade80";
 
 // Reflex Rush: hit glowing green targets, avoid red bombs. Same seed => same layout for everyone.
-export default function ReactionGame({ seed, onEnd, onScore }) {
+export default function ReactionGame({ seed, onEnd, onScore, level = 1 }) {
+  const L = Math.max(1, Math.min(5, level)) - 1; // 0..4
   const targets = useMemo(() => {
     const r = rng("reaction-" + seed);
     const list = [];
@@ -21,14 +22,14 @@ export default function ReactionGame({ seed, onEnd, onScore }) {
         t,
         x: 9 + r() * 82,
         y: 10 + r() * 78,
-        life: 1150 - progress * 450,
-        size: 66 - progress * 18,
-        kind: roll < 0.18 + progress * 0.1 ? "bomb" : roll > 0.93 ? "gold" : "green",
+        life: (1150 - progress * 450) * (1 - L * 0.09),
+        size: (66 - progress * 18) * (1 - L * 0.06),
+        kind: roll < 0.18 + progress * 0.1 + L * 0.04 ? "bomb" : roll > 0.93 ? "gold" : "green",
       });
-      t += 520 - progress * 220 + r() * 140;
+      t += (520 - progress * 220 + r() * 140) * (1 - L * 0.06);
     }
     return list;
-  }, [seed]);
+  }, [seed, L]);
 
   const [now, setNow] = useState(0);
   const [score, setScore] = useState(0);

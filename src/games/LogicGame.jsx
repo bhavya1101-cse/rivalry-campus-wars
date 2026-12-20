@@ -31,11 +31,12 @@ function makeQuestion(r, level) {
 }
 
 // Quick Calc: pick the bigger side, as fast as you can.
-export default function LogicGame({ seed, color, onEnd, onScore }) {
+export default function LogicGame({ seed, color, onEnd, onScore, level = 1 }) {
+  const L = Math.max(1, Math.min(5, level)) - 1;
   const questions = useMemo(() => {
     const r = rng("logic-" + seed);
-    return Array.from({ length: 120 }, (_, i) => makeQuestion(r, i));
-  }, [seed]);
+    return Array.from({ length: 120 }, (_, i) => makeQuestion(r, i + L * 5));
+  }, [seed, L]);
 
   const [i, setI] = useState(0);
   const [score, setScore] = useState(0);

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, Swords, Siren, Users } from "lucide-react";
 import { useGame } from "../store/GameContext.jsx";
-import { AVATARS, COLLEGES, COLLEGE_IDS } from "../data/world.js";
+import { AVATARS, COLLEGES, COLLEGE_IDS, TERRITORIES } from "../data/world.js";
+import { TutorialCard } from "./Learn.jsx";
 import { Mark } from "../components/Logo.jsx";
 
 const POINTS = [
@@ -24,7 +25,7 @@ export default function Landing() {
   if (step === 0)
     return (
       <div className="hero-bg min-h-screen">
-        <div className="container-x flex min-h-screen flex-col justify-center py-16">
+        <div className="container-x flex flex-col py-16 md:py-24">
           <div className="rise max-w-2xl">
             <div className="mb-8 flex items-center gap-3">
               <Mark size={40} />
@@ -51,7 +52,40 @@ export default function Landing() {
               </div>
             ))}
           </div>
-          <p className="mt-10 text-xs text-white/30">Built for st. Product Hackathon 2026 · Challenge 01: st. Arena</p>
+          {/* How it works */}
+          <section className="mt-24">
+            <p className="text-xs uppercase tracking-[0.25em] text-rose-300">How it works</p>
+            <h2 className="mt-2 font-display text-3xl font-bold">From your first tap to campus legend</h2>
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ["1", "Join a college", "Pick one of 12 Hyderabad colleges. You start with 3,000 PTS."],
+                ["2", "Pick a territory", "8 territories, 8 different games. Each has 5 levels from Recruit to Legend."],
+                ["3", "Stake & play", "Choose a pot, beat the rival's score in 15–35 seconds, win the pot and capture land."],
+                ["4", "Come back", "Revenge battles, Today's Run, live duels, squads and 7-day rewards."],
+              ].map(([n, t, d]) => (
+                <div key={n} className="glass p-5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-600 font-display text-sm font-bold">{n}</span>
+                  <p className="mt-4 font-semibold">{t}</p>
+                  <p className="mt-1 text-sm text-white/55">{d}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Tutorials for all 8 territories */}
+          <section className="mt-24">
+            <p className="text-xs uppercase tracking-[0.25em] text-rose-300">Tutorials</p>
+            <h2 className="mt-2 font-display text-3xl font-bold">How to play all 8 territories</h2>
+            <p className="mt-2 text-white/55">Every territory is a different game. Read the rules here, then practise each one inside the app with nothing at stake.</p>
+            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              {TERRITORIES.map((t) => <TutorialCard key={t.id} tid={t.id} />)}
+            </div>
+            <button onClick={() => { setStep(1); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn-glow mt-10 px-8">
+              Enter the war <ArrowRight size={18} />
+            </button>
+          </section>
+
+          <p className="mt-16 text-xs text-white/30">Built for st. Product Hackathon 2026 · Challenge 01: st. Arena</p>
         </div>
       </div>
     );

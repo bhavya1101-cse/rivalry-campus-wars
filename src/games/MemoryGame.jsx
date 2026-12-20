@@ -4,13 +4,14 @@ import { sfx } from "../lib/sound.js";
 import { GameHud } from "./GameHud.jsx";
 
 // Pattern Lock: watch the sequence, repeat it. It grows every round.
-export default function MemoryGame({ seed, color, onEnd, onScore }) {
+export default function MemoryGame({ seed, color, onEnd, onScore, level = 1 }) {
+  const L = Math.max(1, Math.min(5, level)) - 1;
   const sequence = useMemo(() => {
     const r = rng("memory-" + seed);
     return Array.from({ length: 40 }, () => Math.floor(r() * 9));
   }, [seed]);
 
-  const [round, setRound] = useState(1);
+  const [round, setRound] = useState(L >= 2 ? 2 : 1);
   const [phase, setPhase] = useState("show"); // show | input | fail
   const [lit, setLit] = useState(null);
   const [step, setStep] = useState(0);
@@ -24,7 +25,7 @@ export default function MemoryGame({ seed, color, onEnd, onScore }) {
   // Play the sequence for this round
   useEffect(() => {
     if (phase !== "show") return;
-    const speed = Math.max(260, 560 - round * 25);
+    const speed = Math.max(200, 560 - round * 25 - L * 45);
     const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
     later(() => {
       sequence.slice(0, round).forEach((cell, i) => {

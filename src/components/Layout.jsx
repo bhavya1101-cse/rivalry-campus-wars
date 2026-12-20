@@ -1,5 +1,5 @@
 import { NavLink, Link, useNavigate } from "react-router-dom";
-import { Map, Trophy, Users, BarChart3, Swords, Flame, Volume2, VolumeX, Gift, Siren, ShieldAlert, Sparkles, Crown, Radio, X, PlayCircle, Check } from "lucide-react";
+import { Map, Trophy, Users, BarChart3, Swords, GraduationCap, Flame, Volume2, VolumeX, Gift, Siren, ShieldAlert, Sparkles, Crown, Radio, X, PlayCircle, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useGame } from "../store/GameContext.jsx";
 import { COLLEGES, TERRITORIES, DAILY_REWARDS, AD_REWARD } from "../data/world.js";
@@ -15,6 +15,7 @@ const LINKS = [
   { to: "/squad", label: "Squad", icon: Users },
   { to: "/ranks", label: "Ranks", icon: BarChart3 },
 ];
+const DESKTOP_EXTRA = [{ to: "/learn", label: "Learn", icon: GraduationCap }];
 
 export function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -249,7 +250,7 @@ export default function Layout({ children }) {
       {/* Desktop nav */}
       <nav className="container-x mt-4 hidden justify-center md:flex">
         <div className="glass flex gap-1 p-1">
-          {LINKS.map((l) => (
+          {[...LINKS, ...DESKTOP_EXTRA].map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className={link}><l.icon size={16} /> {l.label}</NavLink>
           ))}
         </div>
