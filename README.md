@@ -4,6 +4,8 @@
 
 **Your college. Your squad. Your territory. Your legacy.**
 
+### 🎮 Play now: https://rivalry-campus-wars-hqng.vercel.app
+
 RIVALRY turns st. Arena from a collection of games into a living campus war. Every college is a faction. Students play short skill battles to capture territories on a shared campus map. When your college loses ground, the **Revenge Protocol** gives you a reason to come straight back.
 
 ---
