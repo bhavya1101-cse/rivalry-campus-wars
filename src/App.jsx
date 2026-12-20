@@ -10,6 +10,7 @@ import { TournamentList, TournamentDetail } from "./pages/Tournaments.jsx";
 import Squad from "./pages/Squad.jsx";
 import Ranks from "./pages/Ranks.jsx";
 import Profile from "./pages/Profile.jsx";
+import LiveRoom from "./pages/LiveRoom.jsx";
 
 export default function App() {
   const { player, squad, joinSquad } = useGame();
@@ -24,7 +25,7 @@ export default function App() {
   useEffect(() => {
     const code = qs.get("squad");
     if (player && code && !squad) {
-      joinSquad(code, qs.get("sn"));
+      joinSquad(code);
       setQs({});
     }
   }, [player]);
@@ -37,6 +38,8 @@ export default function App() {
         <Route path="/" element={<WarRoom />} />
         <Route path="/play/:tid" element={<Play />} />
         <Route path="/duel" element={<Duel />} />
+        <Route path="/room" element={<LiveRoom />} />
+        <Route path="/room/:code" element={<LiveRoom key="room" />} />
         <Route path="/tournaments" element={<TournamentList />} />
         <Route path="/tournaments/:id" element={<TournamentDetail />} />
         <Route path="/squad" element={<Squad />} />

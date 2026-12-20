@@ -173,7 +173,7 @@ export default function Play() {
                   <RotateCcw size={17} /> {r.won || captured ? "Play again" : "Rematch now"}
                 </button>
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => shareDuel(r.score)} className="btn-ghost"><Send size={16} /> Duel a friend</button>
+                  <button onClick={() => navigate("/room")} className="btn-ghost"><Send size={16} /> Live duel a friend</button>
                   <button onClick={() => navigate("/")} className="btn-ghost"><Map size={16} /> War Room</button>
                 </div>
               </ResultScreen>

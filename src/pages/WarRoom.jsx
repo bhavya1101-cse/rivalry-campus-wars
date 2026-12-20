@@ -157,7 +157,7 @@ export default function WarRoom() {
           <p className="mt-2 text-xs text-white/40">Every 3-day streak earns a shield that protects your streak if you miss a day.</p>
         </Panel>
 
-        <Panel title={<span className="flex items-center gap-2"><Radio size={15} className="text-red-400" /> Live feed</span>}>
+        <Panel title={<span className="flex items-center gap-2"><Radio size={15} className="text-red-400" /> War feed</span>} action={<span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-white/45">rivals are AI bots</span>}>
           <ul className="max-h-64 space-y-2.5 overflow-y-auto pr-1">
             {world.feed.slice(0, 14).map((f, i) => (
               <li key={f.t + "-" + i} className="flex gap-2.5 text-sm">

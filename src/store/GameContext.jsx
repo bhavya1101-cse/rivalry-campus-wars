@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { COLLEGE_IDS, COLLEGES, TERRITORIES, BOT_NAMES, AVATARS, tierFor, potMath, START_PTS, AD_REWARD, DAILY_REWARDS } from "../data/world.js";
 import { rng, code, today, pick } from "../lib/utils.js";
 import { sfx } from "../lib/sound.js";
+import { socket, ask, playerId } from "../lib/socket.js";
 
 const KEY = "rivalry-save-v2"; // v2: 12 colleges + points economy (old saves start fresh)
 const TICK_MS = 5000;
@@ -112,16 +113,14 @@ function simulateTick(state, events, { scripted = false } = {}) {
   }
   w.feed = w.feed.slice(0, 40);
 
-  if (state.squad && r() < 0.4) {
-    const m = pick(state.squad.members);
-    m.energy += Math.round(10 + r() * 40);
-  }
 }
 
 export function GameProvider({ children }) {
   const [state, setState] = useState(() => load() || { player: null });
   const [island, setIsland] = useState(null);
   const [modal, setModal] = useState(null);
+  const [online, setOnline] = useState(0);
+  const [connected, setConnected] = useState(socket.connected);
   const stateRef = useRef(state);
   stateRef.current = state;
   const islandTimer = useRef(null);
@@ -137,6 +136,42 @@ export function GameProvider({ children }) {
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(state));
   }, [state]);
+
+  // ---------- real-time server: presence + real squads ----------
+  const me = () => {
+    const p = stateRef.current.player;
+    return p ? { id: playerId(), tag: p.tag, avatar: p.avatar, college: p.college } : null;
+  };
+  useEffect(() => {
+    const hello = () => {
+      setConnected(true);
+      const player = me();
+      if (!player) return;
+      const sq = stateRef.current.squad;
+      socket.emit("hello", { player, squadCode: sq?.code });
+      if (sq?.code) socket.emit("squad:join", { code: sq.code, player, restore: sq }, () => {});
+    };
+    const onSquad = (view) => setState((prev) => (prev.squad && prev.squad.code === view.code ? { ...prev, squad: view } : prev));
+    const onRally = ({ from, text }) => {
+      sfx.alarm();
+      flash(`${from} is rallying the squad`, { kind: "revenge", sub: text, ms: 5000 });
+    };
+    const onPresence = ({ online }) => setOnline(online);
+    const onDown = () => setConnected(false);
+    socket.on("connect", hello);
+    socket.on("disconnect", onDown);
+    socket.on("squad:state", onSquad);
+    socket.on("squad:rally", onRally);
+    socket.on("presence", onPresence);
+    if (socket.connected) hello();
+    return () => {
+      socket.off("connect", hello);
+      socket.off("disconnect", onDown);
+      socket.off("squad:state", onSquad);
+      socket.off("squad:rally", onRally);
+      socket.off("presence", onPresence);
+    };
+  }, [state.player?.tag]);
 
   const handleEvents = (s, events, silent = false) => {
     for (const e of events) {
@@ -342,6 +377,7 @@ export function GameProvider({ children }) {
       bumpMission(s, "energy", energy);
       result.streakNote = touchStreak(s);
       if (!s.world.scriptAttackAt) s.world.scriptAttackAt = Date.now() + 25000;
+      if (s.squad?.code && energy > 0) socket.emit("squad:energy", { code: s.squad.code, amount: energy });
       return result;
     });
 
@@ -436,20 +472,31 @@ export function GameProvider({ children }) {
       award(s, "duelist");
     });
 
-  const createSquad = (name) => {
+  // Real squads live on the server; we keep a copy locally to restore after a server restart.
+  const createSquad = async (name) => {
+    const res = await ask("squad:create", { name, player: me() });
+    if (!res?.ok) return flash(res?.error || "Couldn't create squad", { kind: "cheat" });
     update((s) => {
-      s.squad = { name, code: code(5), members: freshSquadMembers(rng(name)), createdAt: Date.now() };
+      s.squad = res.squad;
       award(s, "squad");
     });
-    notify("Squad created — invite your friends!");
+    notify("Squad created — share the invite link!");
   };
-  const joinSquad = (squadCode, name) => {
-    update((s) => {
-      s.squad = { name: name || `Squad ${squadCode}`, code: squadCode, members: freshSquadMembers(rng(squadCode)), createdAt: Date.now() };
-    });
-    notify("You joined the squad!");
+  const joinSquad = async (squadCode) => {
+    const res = await ask("squad:join", { code: squadCode, player: me() });
+    if (!res?.ok) return flash(res?.error || "Couldn't join squad", { kind: "cheat" });
+    update((s) => (s.squad = res.squad));
+    notify(`You joined ${res.squad.name}!`);
   };
-  const leaveSquad = () => update((s) => (s.squad = null));
+  const leaveSquad = () => {
+    const code = stateRef.current.squad?.code;
+    if (code) socket.emit("squad:leave", { code });
+    update((s) => (s.squad = null));
+  };
+  const rallySquad = (text) => {
+    const code = stateRef.current.squad?.code;
+    if (code) socket.emit("squad:rally", { code, text });
+  };
 
   const saveTournament = (t, ptsDelta = 0) =>
     update((s) => {
@@ -483,7 +530,7 @@ export function GameProvider({ children }) {
 
   const value = {
     ...state,
-    island, flash, notify, modal, setModal,
+    island, flash, notify, modal, setModal, online, connected, me, rallySquad,
     join, canStake, finishChallenge, flagCheat, requestRevenge, checkIn, claimDaily, watchAd, finishAd,
     claimMission, sentDuel, createSquad, joinSquad, leaveSquad, saveTournament, dismissAway,
     triggerAttack, drainPoints, reset,

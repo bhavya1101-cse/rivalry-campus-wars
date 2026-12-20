@@ -30,7 +30,7 @@ export default function Landing() {
               <Mark size={40} />
               <span className="font-display text-xl font-bold tracking-[0.2em]">RIVALRY</span>
             </div>
-            {invitedBy && <p className="mb-4 text-sm text-cyan-300">{invitedBy} challenged you. Join the war to accept.</p>}
+            {invitedBy && <p className="mb-4 text-sm text-rose-300">{invitedBy} challenged you. Join the war to accept.</p>}
             <h1 className="font-display text-5xl font-bold leading-[1.02] md:text-7xl">
               The Campus <span className="text-gradient">Wars</span>
             </h1>
@@ -45,7 +45,7 @@ export default function Landing() {
           <div className="mt-20 grid gap-4 md:grid-cols-3">
             {POINTS.map((p, i) => (
               <div key={p.title} className="panel rise p-5" style={{ animationDelay: `${150 + i * 80}ms` }}>
-                <p.icon size={20} className="text-cyan-300" />
+                <p.icon size={20} className="text-rose-300" />
                 <p className="mt-4 font-semibold">{p.title}</p>
                 <p className="mt-1 text-sm text-white/50">{p.text}</p>
               </div>
@@ -78,7 +78,7 @@ export default function Landing() {
               <div className="mt-2 grid grid-cols-6 gap-2">
                 {AVATARS.map((a) => (
                   <button key={a} onClick={() => setAvatar(a)}
-                    className={`aspect-square rounded-2xl text-2xl transition ${avatar === a ? "bg-white/15 ring-2 ring-cyan-300" : "bg-white/[0.04] hover:bg-white/10"}`}>
+                    className={`aspect-square rounded-2xl text-2xl transition ${avatar === a ? "bg-white/15 ring-2 ring-rose-400" : "bg-white/[0.04] hover:bg-white/10"}`}>
                     {a}
                   </button>
                 ))}

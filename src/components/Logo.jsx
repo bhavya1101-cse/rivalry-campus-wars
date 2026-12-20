@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export function Mark({ size = 28, color = "#22d3ee" }) {
+export function Mark({ size = 28, color = "#f43f5e" }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
       <path d="M16 2 28 9v14l-12 7-12-7V9z" fill="none" stroke={color} strokeWidth="2.2" />

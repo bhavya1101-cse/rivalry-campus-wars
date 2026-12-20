@@ -1,5 +1,5 @@
 import { NavLink, Link, useNavigate } from "react-router-dom";
-import { Map, Trophy, Users, BarChart3, Flame, Volume2, VolumeX, Gift, Siren, ShieldAlert, Sparkles, Crown, Radio, X, PlayCircle, Check } from "lucide-react";
+import { Map, Trophy, Users, BarChart3, Swords, Flame, Volume2, VolumeX, Gift, Siren, ShieldAlert, Sparkles, Crown, Radio, X, PlayCircle, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useGame } from "../store/GameContext.jsx";
 import { COLLEGES, TERRITORIES, DAILY_REWARDS, AD_REWARD } from "../data/world.js";
@@ -10,6 +10,7 @@ import { Avatar } from "./ui.jsx";
 
 const LINKS = [
   { to: "/", label: "War Room", icon: Map, end: true },
+  { to: "/room", label: "Live Duel", icon: Swords },
   { to: "/tournaments", label: "Tournaments", icon: Trophy },
   { to: "/squad", label: "Squad", icon: Users },
   { to: "/ranks", label: "Ranks", icon: BarChart3 },
@@ -35,7 +36,7 @@ const ISLAND_STYLE = {
 
 /** iOS Dynamic Island: idle pill, persistent revenge countdown, expanding alerts. */
 export function DynamicIsland() {
-  const { island, world, player } = useGame();
+  const { island, world, player, online, connected } = useGame();
   const now = useNow();
   const navigate = useNavigate();
   const rv = world?.revenge && world.revenge.endsAt > now ? world.revenge : null;
@@ -71,8 +72,8 @@ export function DynamicIsland() {
   } else {
     content = (
       <div className="flex items-center gap-2">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-        <span className="text-[11px] font-medium text-white/60">Live · {player.college}</span>
+        <span className={`h-1.5 w-1.5 animate-pulse rounded-full ${connected ? "bg-emerald-400" : "bg-amber-400"}`} />
+        <span className="text-[11px] font-medium text-white/60">{connected ? `${online} online` : "Connecting…"} · {player.college}</span>
       </div>
     );
   }
@@ -225,7 +226,7 @@ export default function Layout({ children }) {
     <div className="relative min-h-screen pb-24 md:pb-0">
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#07080d]/55 backdrop-blur-2xl backdrop-saturate-150">
         <div className="container-x relative flex h-16 items-center justify-between gap-3">
-          <Logo color={college?.color} />
+          <Logo color="#f43f5e" />
           <div className="absolute left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2">
             <DynamicIsland />
           </div>
@@ -257,12 +258,12 @@ export default function Layout({ children }) {
       <main className="container-x py-6">{children}</main>
 
       <footer className="container-x hidden border-t border-white/[0.06] py-6 text-xs text-white/30 md:block">
-        RIVALRY · The Campus Wars — st. Product Hackathon 2026 (Challenge 01: st. Arena). Colleges are factions; all standings, players and ads are simulated demo data.
+        RIVALRY · The Campus Wars — st. Product Hackathon 2026 (Challenge 01: st. Arena). Live Duels and Squads are real multiplayer. Rival colleges on the map, leaderboard students and ads are AI bots / demo data.
       </footer>
 
       {/* Mobile tab bar */}
       <nav className="fixed inset-x-3 bottom-3 z-40 md:hidden">
-        <div className="glass-strong grid grid-cols-5">
+        <div className="glass-strong grid grid-cols-6">
           {LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end}
               className={({ isActive }) => `flex flex-col items-center gap-1 py-2.5 text-[10px] ${isActive ? "text-white" : "text-white/40"}`}>

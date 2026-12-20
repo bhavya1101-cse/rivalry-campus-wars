@@ -76,10 +76,7 @@ export default function Ranks() {
     return [...all, me].sort((a, b) => b.energy - a.energy).slice(0, 30);
   }, [myEnergy]);
 
-  const invite = (p) => {
-    if (!squad) return navigate("/squad");
-    notify(`Squad invite sent to ${p.name}`);
-  };
+  const invite = () => navigate("/squad"); // bots can't join; invite real friends from the Squad tab
 
   const duel = (p) => {
     const g = pick(PLAYABLE);
@@ -162,7 +159,7 @@ export default function Ranks() {
                 </div>
                 <span className="w-16 text-right font-display text-sm font-bold tabular-nums">{fmt(p.energy)}</span>
                 {!p.you && campus === player.college ? (
-                  <button onClick={() => invite(p)} title="Invite to squad" className="press rounded-full bg-white/[0.07] p-2 text-white/70 hover:text-white"><UserPlus size={15} /></button>
+                  <button onClick={() => invite(p)} title="Invite friends to your squad" className="press rounded-full bg-white/[0.07] p-2 text-white/70 hover:text-white"><UserPlus size={15} /></button>
                 ) : !p.you ? (
                   <button onClick={() => duel(p)} title="Challenge" className="press rounded-full bg-white/[0.07] p-2 text-white/70 hover:text-white"><Swords size={15} /></button>
                 ) : <span className="w-[31px]" />}
@@ -184,13 +181,13 @@ export default function Ranks() {
               </div>
               <span className="w-16 text-right font-display text-sm font-bold tabular-nums">{fmt(p.energy)}</span>
               {!p.you && p.college !== player.college ? (
-                <button onClick={() => duel(p)} className="press flex items-center gap-1 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-semibold"><Swords size={13} /> Duel</button>
+                <button onClick={() => duel(p)} className="press flex items-center gap-1 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-semibold" title="Practice duel vs this bot's score"><Swords size={13} /> Practice</button>
               ) : <span className="w-[66px]" />}
             </div>
           ))}
         </div>
       )}
-      <p className="mt-4 text-xs text-white/30">Students, squads and college stats are simulated for this prototype.</p>
+      <p className="mt-4 text-xs text-white/30">Other students and college stats are AI bots for this prototype — you appear in the boards for real. Duel real friends from the Live Duel tab.</p>
     </div>
   );
 }
