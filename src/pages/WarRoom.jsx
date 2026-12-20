@@ -6,7 +6,7 @@ import { COLLEGES, COLLEGE_IDS, TERRITORIES, levelFor, tierFor, LEVELS, TUTORIAL
 import { TodaysRun } from "./Daily.jsx";
 import { GraduationCap } from "lucide-react";
 import WarMap, { gameLabel } from "../components/WarMap.jsx";
-import { Bar, CollegeDot, Panel } from "../components/ui.jsx";
+import { Bar, CollegeDot, Panel, CollegeFlag } from "../components/ui.jsx";
 import { fmt, timeAgo, today } from "../lib/utils.js";
 
 function TerritoryCard({ tid }) {
@@ -101,6 +101,9 @@ export default function WarRoom() {
             <h1 className="mt-1 font-display text-3xl font-bold">
               <span style={{ color: college.color }}>{college.name}</span> is #{myRank} <span className="text-base font-medium text-white/40">of 12</span>
             </h1>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-white/60">
+              <CollegeFlag id={standings[0].id} size={18} /> <span style={{ color: COLLEGES[standings[0].id].color }} className="font-semibold">{standings[0].id}</span> rules the campus right now
+            </p>
           </div>
           <div className="flex gap-5 text-right">
             <div>
@@ -116,7 +119,7 @@ export default function WarRoom() {
 
         {/* Map */}
         <div className="panel overflow-hidden p-3 md:p-5">
-          <WarMap territories={world.territories} me={player.college} revengeTid={world.revenge?.endsAt > Date.now() ? world.revenge.tid : null} selected={selected} onSelect={setSelected} levels={player.levels || {}} />
+          <WarMap territories={world.territories} me={player.college} revengeTid={world.revenge?.endsAt > Date.now() ? world.revenge.tid : null} selected={selected} onSelect={setSelected} levels={player.levels || {}} topCollege={standings[0].id} />
         </div>
 
         {/* Standings: top 4 + you */}
@@ -125,7 +128,7 @@ export default function WarRoom() {
             const i = standings.indexOf(s);
             return (
               <Link to="/ranks" key={s.id} className={`panel p-3 text-center ${s.id === player.college ? "ring-1" : ""}`} style={{ "--tw-ring-color": COLLEGES[s.id].color }}>
-                <p className="text-[10px] text-white/40">#{i + 1}</p>
+                <p className="flex items-center justify-center gap-1 text-[10px] text-white/40">{i === 0 && <CollegeFlag id={s.id} size={14} />}#{i + 1}</p>
                 <p className="font-display text-sm font-bold" style={{ color: COLLEGES[s.id].color }}>{s.id}</p>
                 <p className="mt-1 text-xs text-white/60">{s.held} held</p>
               </Link>
@@ -141,7 +144,7 @@ export default function WarRoom() {
 
         <Link to="/learn" className="glass flex items-center justify-between px-5 py-4">
           <span className="flex items-center gap-2.5 text-sm font-semibold"><GraduationCap size={17} className="text-rose-300" /> How to play · tutorials</span>
-          <span className="text-xs text-white/50">{(player.tutorials || []).length}/8 done</span>
+          <span className="text-xs text-white/50">{(player.tutorials || []).length}/10 done</span>
         </Link>
 
         <Panel title={<span className="flex items-center gap-2"><Target size={15} /> Daily missions</span>} action={<span className="text-xs text-white/40">resets daily</span>}>

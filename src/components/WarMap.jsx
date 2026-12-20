@@ -8,12 +8,12 @@ const hexPath = (cx, cy, r) =>
     return `${i ? "L" : "M"}${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
   }).join("") + "Z";
 
-const ICON = { reaction: "⚡", memory: "🧠", logic: "🔢", random: "❓", streak: "🔥" };
+const ICON = { reaction: "⚡", memory: "🧠", logic: "🔢", random: "❓", streak: "🔥", vault: "💣", chaos: "🤡", color: "🎨", grid: "🔍" };
 
-export default function WarMap({ territories, me, revengeTid, selected, onSelect, levels = {} }) {
+export default function WarMap({ territories, me, revengeTid, selected, onSelect, levels = {}, topCollege }) {
   const pos = (t) => ({ cx: 80 + t.x * (W + 8), cy: 80 + t.y * (R * 1.5 + 6) });
   return (
-    <svg viewBox="-4 2 456 352" className="w-full select-none" role="img" aria-label="Campus war map">
+    <svg viewBox="-4 2 572 352" className="w-full select-none" role="img" aria-label="Campus war map">
       <defs>
         <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="6" result="b" />
@@ -23,7 +23,7 @@ export default function WarMap({ territories, me, revengeTid, selected, onSelect
           <path d="M24 0H0V24" fill="none" stroke="rgba(255,255,255,0.035)" />
         </pattern>
       </defs>
-      <rect x="-4" y="2" width="456" height="352" fill="url(#grid)" />
+      <rect x="-4" y="2" width="572" height="352" fill="url(#grid)" />
 
       {TERRITORIES.map((t) => {
         const st = territories[t.id];
@@ -49,6 +49,14 @@ export default function WarMap({ territories, me, revengeTid, selected, onSelect
               filter={isSel ? "url(#glow)" : undefined}
             />
             <text x={cx} y={cy - 14} textAnchor="middle" fontSize="20">{ICON[t.game]}</text>
+            {st.owner === topCollege && (
+              <g transform={`translate(${cx + 26},${cy - 44})`}>
+                <g className="flag-wave">
+                  <rect x="0" y="0" width="2" height="22" rx="1" fill="#e5e7eb" />
+                  <path d="M2 1c4-2 7 2 11 0v10c-4 2-7-2-11 0z" fill={owner.color} />
+                </g>
+              </g>
+            )}
             <text x={cx} y={cy + 10} textAnchor="middle" fontSize="11.5" fontWeight="600" fill="#fff">{t.name}</text>
             <text x={cx} y={cy + 26} textAnchor="middle" fontSize="10" fontWeight="700" fill={owner.color} letterSpacing="1">{owner.name}</text>
             {t.game !== "streak" && <text x={cx} y={cy + 42} textAnchor="middle" fontSize="9" fill="#fcd34d">{"★".repeat(Math.min(5, (levels[t.id] || 1) + (t.levelOffset || 0)))}</text>}

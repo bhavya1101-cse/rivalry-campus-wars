@@ -123,7 +123,6 @@ export default function Profile() {
             <div className="space-y-2">
               <button onClick={triggerAttack} className="btn-ghost w-full text-sm"><Siren size={15} /> Simulate a rival attack</button>
               <button onClick={() => flagCheat("Demo: auto-clicker pattern detected")} className="btn-ghost w-full text-sm"><ShieldAlert size={15} /> Simulate cheat alert</button>
-              <button onClick={drainPoints} className="btn-ghost w-full text-sm"><Wallet size={15} /> Drain to 0 PTS</button>
             </div>
             {confirmReset ? (
               <button onClick={reset} className="mt-2 w-full rounded-xl bg-red-500/90 py-2 text-sm font-semibold">Tap again to erase progress</button>

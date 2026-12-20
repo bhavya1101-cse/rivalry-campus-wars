@@ -47,12 +47,12 @@ export default function Learn() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-white/40">Tutorials</p>
-          <h1 className="mt-1 font-display text-3xl font-bold">Learn all 8 territories</h1>
-          <p className="mt-1 text-white/55">Read it, then practise once with nothing at stake. Finish all 8 for +300 PTS.</p>
+          <h1 className="mt-1 font-display text-3xl font-bold">Learn all 10 territories</h1>
+          <p className="mt-1 text-white/55">Read it, then practise once with nothing at stake. Finish all 10 for +300 PTS.</p>
         </div>
         <div className="glass flex items-center gap-3 px-4 py-3">
           <GraduationCap className="text-rose-300" size={20} />
-          <p className="font-display text-xl font-bold">{done.length}<span className="text-white/40">/8 done</span></p>
+          <p className="font-display text-xl font-bold">{done.length}<span className="text-white/40">/10 done</span></p>
         </div>
       </div>
       <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">

@@ -59,7 +59,7 @@ export default function Landing() {
             <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 ["1", "Join a college", "Pick one of 12 Hyderabad colleges. You start with 3,000 PTS."],
-                ["2", "Pick a territory", "8 territories, 8 different games. Each has 5 levels from Recruit to Legend."],
+                ["2", "Pick a territory", "10 territories, 10 different games. Each has 5 levels from Recruit to Legend."],
                 ["3", "Stake & play", "Choose a pot, beat the rival's score in 15–35 seconds, win the pot and capture land."],
                 ["4", "Come back", "Revenge battles, Today's Run, live duels, squads and 7-day rewards."],
               ].map(([n, t, d]) => (
@@ -75,7 +75,7 @@ export default function Landing() {
           {/* Tutorials for all 8 territories */}
           <section className="mt-24">
             <p className="text-xs uppercase tracking-[0.25em] text-rose-300">Tutorials</p>
-            <h2 className="mt-2 font-display text-3xl font-bold">How to play all 8 territories</h2>
+            <h2 className="mt-2 font-display text-3xl font-bold">How to play all 10 territories</h2>
             <p className="mt-2 text-white/55">Every territory is a different game. Read the rules here, then practise each one inside the app with nothing at stake.</p>
             <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               {TERRITORIES.map((t) => <TutorialCard key={t.id} tid={t.id} />)}

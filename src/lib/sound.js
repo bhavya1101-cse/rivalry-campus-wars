@@ -14,6 +14,21 @@ export const onMuteChange = (fn) => {
   return () => listeners.delete(fn);
 };
 
+/** Browsers only allow audio after a user gesture: unlock it on the first tap/key. */
+export function unlockAudio() {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state !== "running") ctx.resume();
+    const b = ctx.createBuffer(1, 1, 22050);
+    const s = ctx.createBufferSource();
+    s.buffer = b;
+    s.connect(ctx.destination);
+    s.start(0);
+  } catch {
+    /* audio unavailable */
+  }
+}
+
 function ac() {
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === "suspended") ctx.resume();
@@ -31,7 +46,7 @@ function tone(freq, dur = 0.08, type = "sine", vol = 0.08, when = 0, slideTo = n
     o.frequency.setValueAtTime(freq, t0);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(vol * 1.6, t0 + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g).connect(c.destination);
     o.start(t0);

@@ -1,5 +1,16 @@
 import { COLLEGES, TITLES } from "../data/world.js";
 
+/** Waving flag in a college's colour (used for the #1 college) */
+export function CollegeFlag({ id, size = 18 }) {
+  const c = COLLEGES[id]?.color || "#fff";
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className="flag-wave inline-block shrink-0" aria-label={`${id} flag`}>
+      <rect x="4" y="2" width="2" height="21" rx="1" fill="#e5e7eb" />
+      <path d="M6 3c4-2 7 2 11 0 1.5-.7 3-.6 4 0v10c-1-.6-2.5-.7-4 0-4 2-7-2-11 0z" fill={c} style={{ filter: `drop-shadow(0 0 4px ${c})` }} />
+    </svg>
+  );
+}
+
 export function CollegeDot({ id, size = 10 }) {
   const c = COLLEGES[id];
   return <span className="inline-block shrink-0 rounded-full" style={{ width: size, height: size, background: c?.color, boxShadow: `0 0 10px ${c?.color}88` }} />;

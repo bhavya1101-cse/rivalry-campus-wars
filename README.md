@@ -40,7 +40,7 @@ Students play a quick game, check the leaderboard and leave. There is:
 ## 🕹️ How to play
 
 1. Pick a gamer tag, an avatar and one of **12 Hyderabad colleges**: BVRIT, VNR VJIET, CBIT, GRIET, JNTUH, Vasavi, MGIT, CVR, KMIT, SNIST, MREC, CMR.
-2. Open the **War Room**: a hex map of 8 territories, each held by a college.
+2. Open the **War Room**: a hex map of 10 territories, each held by a college.
 3. Tap a territory → choose a **match pot** → **Attack / Defend** by beating the rival champion's score:
 
 | Territory | Game |
@@ -50,6 +50,8 @@ Students play a quick game, check the leaderboard and leave. There is:
 | 💣 Bomb Vault | **Blind Defuse**: the timer glitches to `?.??` at 1.20s, so you cut the wire at exactly 3.00s by counting in your head (3 wires) |
 | 🤡 Chaos District | **Campus Troll Test**: 75% Attendance Panic, Fake Ad Sniper, Reverse Psychology (5s each) |
 | 🔢 Old Library | **Quick Calc**: pick the bigger expression, fast |
+| 🎨 Neon Hall | **Color Trap**: tap the ink colour, not the word (25s) |
+| 🔍 Hostel Maze | **Number Hunt**: tap 1, 2, 3… in order on a scrambled grid (30s) |
 | ❓ Mystery Island | Random game, **2× energy** |
 | 🔥 Streak City | Daily check-in |
 

@@ -7,7 +7,7 @@ import ChallengeSession from "../components/ChallengeSession.jsx";
 import ResultScreen from "../components/ResultScreen.jsx";
 import { today } from "../lib/utils.js";
 
-const ICON = { reaction: "⚡", memory: "🧠", vault: "💣", chaos: "🤡", logic: "🔢" };
+const ICON = { reaction: "⚡", memory: "🧠", vault: "💣", chaos: "🤡", logic: "🔢", color: "🎨", grid: "🔍" };
 export const dayNumber = () => Math.floor((Date.now() - new Date("2026-12-01").getTime()) / 86400000) + 1;
 const cityAvg = (game) => Math.round(botScore(game, "daily-" + today()) * 0.9);
 

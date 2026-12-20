@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { TrendingUp, TrendingDown, Minus, UserPlus, Swords, Info } from "lucide-react";
 import { useGame } from "../store/GameContext.jsx";
 import { COLLEGES, COLLEGE_IDS, TERRITORIES, BOT_NAMES, AVATARS, BRANCHES, TITLES } from "../data/world.js";
-import { Avatar, CollegeDot } from "../components/ui.jsx";
+import { Avatar, CollegeDot, CollegeFlag } from "../components/ui.jsx";
 import { rng, pick, fmt, newSeed } from "../lib/utils.js";
 import { PLAYABLE } from "../games/index.js";
 
@@ -105,7 +105,7 @@ export default function Ranks() {
             return (
               <button key={c.id} onClick={() => { setCampus(c.id); setTab("campus"); }}
                 className={`grid w-full grid-cols-[32px_1fr_auto] items-center gap-2 border-b border-white/[0.04] px-5 py-3.5 text-left text-sm transition hover:bg-white/[0.04] md:grid-cols-[40px_1fr_70px_100px_70px_100px_60px] ${c.id === player.college ? "bg-white/[0.05]" : ""}`}>
-                <span className="font-display font-bold text-white/40">{i + 1}</span>
+                <span className="font-display font-bold text-white/40">{i === 0 ? <CollegeFlag id={c.id} size={20} /> : i + 1}</span>
                 <span className="flex min-w-0 items-center gap-2.5">
                   <CollegeDot id={c.id} size={9} />
                   <span className="truncate font-semibold" style={{ color: col.color }}>{col.name}</span>

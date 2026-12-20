@@ -1,17 +1,17 @@
 // Colleges are factions. All standings, players and squads are simulated demo data.
 export const COLLEGES = {
   BVRIT: { id: "BVRIT", name: "BVRIT", full: "BVRIT Narsapur", color: "#22d3ee" },
-  VNR: { id: "VNR", name: "VNR", full: "VNR VJIET", color: "#f472b6" },
-  CBIT: { id: "CBIT", name: "CBIT", full: "Chaitanya Bharathi Institute of Technology", color: "#a3e635" },
+  VNR: { id: "VNR", name: "VNR", full: "VNR VJIET", color: "#ec4899" },
+  CBIT: { id: "CBIT", name: "CBIT", full: "Chaitanya Bharathi Institute of Technology", color: "#84cc16" },
   GRIET: { id: "GRIET", name: "GRIET", full: "Gokaraju Rangaraju Institute of Engg & Tech", color: "#facc15" },
-  JNTUH: { id: "JNTUH", name: "JNTUH", full: "JNTUH College of Engineering", color: "#60a5fa" },
-  VCE: { id: "VCE", name: "VCE", full: "Vasavi College of Engineering", color: "#f87171" },
-  MGIT: { id: "MGIT", name: "MGIT", full: "Mahatma Gandhi Institute of Technology", color: "#a78bfa" },
-  CVR: { id: "CVR", name: "CVR", full: "CVR College of Engineering", color: "#2dd4bf" },
-  KMIT: { id: "KMIT", name: "KMIT", full: "Keshav Memorial Institute of Technology", color: "#fb7185" },
-  SNIST: { id: "SNIST", name: "SNIST", full: "Sreenidhi Institute of Science & Technology", color: "#c084fc" },
-  MREC: { id: "MREC", name: "MREC", full: "Malla Reddy Engineering College", color: "#34d399" },
-  CMR: { id: "CMR", name: "CMR", full: "CMR College of Engineering & Technology", color: "#fb923c" },
+  JNTUH: { id: "JNTUH", name: "JNTUH", full: "JNTUH College of Engineering", color: "#3b82f6" },
+  VCE: { id: "VCE", name: "VCE", full: "Vasavi College of Engineering", color: "#ef4444" },
+  MGIT: { id: "MGIT", name: "MGIT", full: "Mahatma Gandhi Institute of Technology", color: "#a855f7" },
+  CVR: { id: "CVR", name: "CVR", full: "CVR College of Engineering", color: "#14b8a6" },
+  KMIT: { id: "KMIT", name: "KMIT", full: "Keshav Memorial Institute of Technology", color: "#f97316" },
+  SNIST: { id: "SNIST", name: "SNIST", full: "Sreenidhi Institute of Science & Technology", color: "#e2e8f0" },
+  MREC: { id: "MREC", name: "MREC", full: "Malla Reddy Engineering College", color: "#b45309" },
+  CMR: { id: "CMR", name: "CMR", full: "CMR College of Engineering & Technology", color: "#f0abfc" },
 };
 export const COLLEGE_IDS = Object.keys(COLLEGES);
 
@@ -20,6 +20,8 @@ export const GAMES = {
   memory: { id: "memory", name: "Pattern Lock", verb: "Repeat the glowing sequence", seconds: null, ghostMs: 35000 },
   logic: { id: "logic", name: "Quick Calc", verb: "Pick the bigger side, fast", seconds: 30, ghostMs: 30000 },
   chaos: { id: "chaos", name: "Campus Troll Test", verb: "3 chaotic 5-second rounds", seconds: 15, ghostMs: 16500 },
+  color: { id: "color", name: "Color Trap", verb: "Tap the INK colour, not the word", seconds: 25, ghostMs: 25000 },
+  grid: { id: "grid", name: "Number Hunt", verb: "Tap 1, 2, 3… in order, fast", seconds: 30, ghostMs: 30000 },
   vault: { id: "vault", name: "Blind Defuse", verb: "Cut the wire at exactly 3.00s — the timer hides", seconds: null, ghostMs: 14000 },
 };
 
@@ -33,6 +35,8 @@ export const TERRITORIES = [
   { id: "chaos", name: "Chaos District", game: "chaos", x: 2.5, y: 1, tagline: "Survive campus chaos" },
   { id: "library", name: "Old Library", game: "logic", x: 1, y: 2, tagline: "Numbers never lie" },
   { id: "streak", name: "Streak City", game: "streak", x: 2, y: 2, tagline: "Show up daily to hold it" },
+  { id: "neon", name: "Neon Hall", game: "color", x: 3, y: 0, tagline: "Your eyes will lie to you" },
+  { id: "maze", name: "Hostel Maze", game: "grid", x: 0, y: 2, tagline: "Find the numbers before lights-out" },
 ];
 
 export const AVATARS = ["🦊", "🐺", "🦅", "🐯", "🐉", "🦁", "🐼", "🦈", "👾", "🤖", "🥷", "🧙"];
@@ -124,6 +128,14 @@ export const TUTORIALS = {
     goal: "Answer as many as you can in 30 seconds.",
     steps: ["Two sums appear side by side.", "Tap the side with the BIGGER answer (or use ← →).", "Right = +10 plus a streak bonus, wrong = −5."],
     tip: "Estimate — you don't need the exact answer." },
+  neon: { game: "color", img: "/tutorials/neon.svg", title: "Neon Hall · Color Trap",
+    goal: "Score as much as you can in 25 seconds.",
+    steps: ["A colour word appears, e.g. BLUE written in red ink.", "Tap the colour of the INK (red), not the word.", "Right = +10 plus streak bonus, wrong = −10."],
+    tip: "Look at the colour, ignore the letters." },
+  maze: { game: "grid", img: "/tutorials/maze.svg", title: "Hostel Maze · Number Hunt",
+    goal: "Clear as many grids as you can in 30 seconds.",
+    steps: ["Numbers 1–16 are scrambled on a grid.", "Tap them in order: 1, 2, 3…", "Clear the grid for a +40 bonus and a fresh one."],
+    tip: "Find the next number while tapping the current one." },
   streak: { game: "streak", img: "/tutorials/streak.svg", title: "Streak City · Daily check-in",
     goal: "Show up every day to hold it for your college.",
     steps: ["Tap Check in once a day — no game needed.", "Your streak adds extra energy each day.", "Every 3-day streak earns a shield that saves you if you miss a day."],
@@ -131,6 +143,6 @@ export const TUTORIALS = {
 };
 
 // ---- Daily Run: the same 5 rounds for everyone, new every midnight ----
-export const DAILY_RUN = ["reaction", "memory", "vault", "chaos", "logic"];
+export const DAILY_RUN = ["reaction", "color", "vault", "grid", "chaos"];
 export const DAILY_RUN_PTS = 100;
 export const DAILY_RUN_BONUS = 500;

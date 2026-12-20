@@ -466,7 +466,7 @@ export function GameProvider({ children }) {
     });
     if (all) {
       sfx.claim();
-      flash("All 8 tutorials complete!", { kind: "reward", sub: "+300 PTS" });
+      flash("All tutorials complete!", { kind: "reward", sub: "+300 PTS" });
     } else flash("Tutorial complete", { kind: "success", sub: `${TUTORIALS[tid].title.split(" · ")[0]} ✓ · +15 XP` });
   };
 
