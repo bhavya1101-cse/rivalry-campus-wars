@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+
+html { background: #0b0d12; }
+body {
+  @apply bg-[#0b0d12] text-white antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+@utility container-x { @apply mx-auto w-full max-w-6xl px-4 md:px-6; }
+@utility panel { @apply rounded-3xl border border-white/[0.07] bg-white/[0.025]; }
+@utility field { @apply w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/30; }
+@utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm font-semibold text-white/80 transition hover:bg-white/[0.07] hover:text-white; }
+
+/* Primary button glows in the player's college colour (--c) */
+.btn-glow {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  border-radius: 1rem; padding: 0.85rem 1.25rem; font-weight: 700; font-size: 0.95rem;
+  color: #0b0d12; background: var(--c);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent), 0 10px 40px -8px color-mix(in srgb, var(--c) 70%, transparent);
+  transition: transform 0.15s, filter 0.15s;
+}
+.btn-glow:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-glow:active { transform: translateY(1px) scale(0.99); }
+
+.hero-bg {
+  background:
+    radial-gradient(60% 50% at 80% 10%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(50% 40% at 10% 90%, rgba(244, 114, 182, 0.12), transparent 60%),
+    #0b0d12;
+}
+.text-gradient {
+  background: linear-gradient(90deg, #22d3ee, #a78bfa 50%, #f472b6);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+.arena {
+  background:
+    radial-gradient(70% 60% at 50% 40%, rgba(255, 255, 255, 0.04), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 28px 28px,
+    #0e1118;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.target {
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 85%, white) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 40%, transparent) 100%);
+  box-shadow: 0 0 28px var(--c);
+  animation: appear 0.18s ease-out;
+}
+@keyframes appear { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+
+.pop { animation: pop 0.6s ease-out forwards; transform: translate(-50%, -50%); }
+@keyframes pop { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -40px; } }
+
+.combo { animation: comboIn 0.25s ease-out; }
+@keyframes comboIn { from { transform: scale(1.4); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+
+.countdown { animation: countIn 0.6s ease-out; }
+@keyframes countIn { from { transform: scale(2); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+
+.rise { animation: rise 0.4s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.hex path { transition: fill-opacity 0.2s, stroke-opacity 0.2s; }
+.hex:hover path { fill-opacity: 0.3; stroke-opacity: 1; }
+.hex-pulse { animation: hexPulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes hexPulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+.revenge-bar {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.18), rgba(239, 68, 68, 0.06));
+  backdrop-filter: blur(12px);
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 6px; }
