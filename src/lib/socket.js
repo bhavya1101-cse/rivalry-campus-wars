@@ -3,7 +3,7 @@ import { io } from "socket.io-client";
 // Real-time server (Render). Override with VITE_SERVER_URL if needed.
 export const SERVER_URL = import.meta.env.VITE_SERVER_URL || (location.hostname === "localhost" ? "http://localhost:4000" : "https://rivalry-campus-wars.onrender.com");
 
-export const socket = io(SERVER_URL, { autoConnect: true, transports: ["websocket", "polling"], reconnectionDelay: 1500 });
+export const socket = io(SERVER_URL, { autoConnect: true, transports: ["polling", "websocket"], reconnectionDelay: 1500, reconnectionDelayMax: 4000 });
 
 // A stable id for this browser/player
 export function playerId() {
