@@ -186,7 +186,7 @@ npm run build    # production build in dist/
 - Weekly seasons with college trophies and st. rewards
 - More games plugged into the same territory system, including existing st. games like Spell Path
 
-## 👥 Team
+## 👥 Team (Bhavya Sri & teammate)
 
 A team of two at st. Product Hackathon 2026, ST HQ Madhapur, Hyderabad: a gamer who designed the game feel and rewards, and a developer who built the platform.
 
