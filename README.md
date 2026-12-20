@@ -6,6 +6,15 @@
 
 ### 🎮 Play now: https://rivalry-campus-wars-hqng.vercel.app
 
+## ✅ What's real and what's simulated
+
+| Real (multiplayer, via our Socket.IO server) | Simulated (prototype) |
+|---|---|
+| **Live Duel Rooms**: 2 players see each other, ready up, play the same seeded round at the same moment, watch each other's live score, and the server decides the winner | Rival colleges attacking the map (AI bots) |
+| **Squads**: real members, online dots, live squad energy, Rally alerts to every member's phone | Other students on the leaderboards |
+| Online player count | Sponsor ad (3s demo) |
+| Your own points, XP, streaks, titles and history (saved on your device) | Tournament opponents (bots) |
+
 RIVALRY turns st. Arena from a collection of games into a living campus war. Every college is a faction. Students play short skill battles to capture territories on a shared campus map. When your college loses ground, the **Revenge Protocol** gives you a reason to come straight back.
 
 ---
@@ -99,9 +108,10 @@ A dark iOS "liquid glass" look: an animated aurora mesh background, frosted glas
 | Game engine | Seeded RNG (mulberry32) for fair, reproducible rounds |
 | State | React context + `localStorage` persistence, live world simulation |
 | Sharing | Web Share API / clipboard / WhatsApp deep links |
-| Hosting | **Vercel** (static SPA) |
+| Real-time | **Socket.IO** server (Node/Express) on Render |
+| Hosting | **Vercel** (frontend) + **Render** (server) |
 
-> The prototype is fully client-side, so the demo link always works with no backend to fail. Other colleges, players and squads are **simulated demo data**.
+> Frontend on **Vercel**; real-time server (`server/`, Express + Socket.IO, in-memory rooms and squads) on **Render**: https://rivalry-campus-wars.onrender.com. The client starts on HTTP polling and upgrades to WebSocket, so it works on restricted campus Wi-Fi.
 
 ## 📁 Structure
 
