@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Swords, Flame, Shield, Gift, Radio, Target } from "lucide-react";
 import { useGame } from "../store/GameContext.jsx";
 import { COLLEGES, COLLEGE_IDS, TERRITORIES, levelFor, tierFor } from "../data/world.js";
@@ -18,6 +18,7 @@ function TerritoryCard({ tid }) {
   const myEnergy = st.energy[player.college];
   const gap = max - myEnergy;
   const isRevenge = world.revenge?.tid === tid && world.revenge.endsAt > Date.now();
+  const dodgers = Object.entries(world.dodged || {}).filter(([, until]) => until > Date.now()).map(([c]) => c);
   const checkedIn = player.lastCheckIn === today();
 
   const cta = t.game === "streak"
@@ -37,9 +38,12 @@ function TerritoryCard({ tid }) {
           <h3 className="mt-1 font-display text-2xl font-bold">{t.name}</h3>
           <p className="text-sm text-white/50">{t.tagline}</p>
         </div>
-        <span className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: `${COLLEGES[st.owner].color}22`, color: COLLEGES[st.owner].color }}>
-          {COLLEGES[st.owner].name}
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: `${COLLEGES[st.owner].color}22`, color: COLLEGES[st.owner].color }}>
+            {COLLEGES[st.owner].name}
+          </span>
+          {dodgers.includes(st.owner) && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">CHALLENGE DODGED</span>}
+        </div>
       </div>
 
       <div className="mt-5 space-y-3">
@@ -84,7 +88,7 @@ export default function WarRoom() {
           <div>
             <p className="text-xs uppercase tracking-[0.25em] text-white/40">War Room</p>
             <h1 className="mt-1 font-display text-3xl font-bold">
-              <span style={{ color: college.color }}>{college.name}</span> is #{myRank}
+              <span style={{ color: college.color }}>{college.name}</span> is #{myRank} <span className="text-base font-medium text-white/40">of 12</span>
             </h1>
           </div>
           <div className="flex gap-5 text-right">
@@ -104,15 +108,18 @@ export default function WarRoom() {
           <WarMap territories={world.territories} me={player.college} revengeTid={world.revenge?.endsAt > Date.now() ? world.revenge.tid : null} selected={selected} onSelect={setSelected} />
         </div>
 
-        {/* Standings */}
+        {/* Standings: top 4 + you */}
         <div className="grid grid-cols-5 gap-2">
-          {standings.map((s, i) => (
-            <div key={s.id} className={`panel p-3 text-center ${s.id === player.college ? "ring-1" : ""}`} style={{ "--tw-ring-color": COLLEGES[s.id].color }}>
-              <p className="text-[10px] text-white/40">#{i + 1}</p>
-              <p className="font-display text-sm font-bold" style={{ color: COLLEGES[s.id].color }}>{s.id}</p>
-              <p className="mt-1 text-xs text-white/60">{s.held} held</p>
-            </div>
-          ))}
+          {[...standings.filter((s) => s.id !== player.college).slice(0, 4), standings.find((s) => s.id === player.college)].sort((a, b) => standings.indexOf(a) - standings.indexOf(b)).map((s) => {
+            const i = standings.indexOf(s);
+            return (
+              <Link to="/ranks" key={s.id} className={`panel p-3 text-center ${s.id === player.college ? "ring-1" : ""}`} style={{ "--tw-ring-color": COLLEGES[s.id].color }}>
+                <p className="text-[10px] text-white/40">#{i + 1}</p>
+                <p className="font-display text-sm font-bold" style={{ color: COLLEGES[s.id].color }}>{s.id}</p>
+                <p className="mt-1 text-xs text-white/60">{s.held} held</p>
+              </Link>
+            );
+          })}
         </div>
       </div>
 
@@ -132,7 +139,7 @@ export default function WarRoom() {
                         <Gift size={12} /> Claim
                       </button>
                     ) : (
-                      <span className="text-xs tabular-nums text-white/40">{m.claimed ? "✓" : `${fmt(m.progress)}/${fmt(m.goal)}`}</span>
+                      <span className="text-xs tabular-nums text-white/40">{m.claimed ? "✓" : `${fmt(m.progress)}/${fmt(m.goal)} · ${m.pts} PTS`}</span>
                     )}
                   </div>
                   <Bar value={m.progress} max={m.goal} color={m.claimed ? "#ffffff33" : college.color} h={4} />

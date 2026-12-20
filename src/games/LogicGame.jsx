@@ -3,7 +3,7 @@ import { rng } from "../lib/utils.js";
 import { sfx } from "../lib/sound.js";
 import { GameHud } from "./GameHud.jsx";
 
-const DURATION = 40000;
+const DURATION = 30000;
 
 function makeQuestion(r, level) {
   const kind = level < 4 ? 0 : level < 10 ? Math.floor(r() * 2) : Math.floor(r() * 3);
@@ -31,7 +31,7 @@ function makeQuestion(r, level) {
 }
 
 // Quick Calc: pick the bigger side, as fast as you can.
-export default function LogicGame({ seed, color, onEnd }) {
+export default function LogicGame({ seed, color, onEnd, onScore }) {
   const questions = useMemo(() => {
     const r = rng("logic-" + seed);
     return Array.from({ length: 120 }, (_, i) => makeQuestion(r, i));
@@ -78,6 +78,7 @@ export default function LogicGame({ seed, color, onEnd }) {
       sfx.miss();
     }
     setScore(scoreRef.current);
+    onScore?.(scoreRef.current);
     setFlash({ side, correct, id: i });
     setI((n) => n + 1);
   };
@@ -96,7 +97,7 @@ export default function LogicGame({ seed, color, onEnd }) {
   return (
     <div>
       <GameHud score={score} combo={streak} remaining={DURATION - now} total={DURATION} color={color} />
-      <div className="arena flex h-[58vh] max-h-[460px] min-h-[320px] flex-col items-center justify-center rounded-3xl p-5">
+      <div className="arena flex h-[58vh] max-h-[460px] min-h-[320px] flex-col items-center justify-center rounded-[26px] p-5">
         <p className="mb-6 text-sm text-white/50">Which is bigger?</p>
         <div key={i} className="rise grid w-full max-w-md grid-cols-2 gap-3">
           {["L", "R"].map((side) => {

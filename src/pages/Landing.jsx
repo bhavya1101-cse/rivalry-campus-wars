@@ -7,7 +7,7 @@ import { Mark } from "../components/Logo.jsx";
 const POINTS = [
   { icon: Swords, title: "Fight for your college", text: "Every game you win adds energy to your college's territory." },
   { icon: Siren, title: "Losing starts a rivalry", text: "Lose ground and the Revenge Protocol gives you 10 minutes and 2× energy to strike back." },
-  { icon: Users, title: "Squads, duels, tournaments", text: "Challenge friends with one link and climb together." },
+  { icon: Users, title: "Stake, duel, climb", text: "Pick a match pot, challenge friends with one link, win tournaments." },
 ];
 
 export default function Landing() {
@@ -59,7 +59,7 @@ export default function Landing() {
   return (
     <div className="hero-bg min-h-screen">
       <div className="container-x flex min-h-screen items-center justify-center py-12">
-        <div className="panel rise w-full max-w-md p-7">
+        <div className="glass-strong rise w-full max-w-md p-7">
           <p className="text-xs uppercase tracking-[0.25em] text-white/40">Step {step} of 2</p>
 
           {step === 1 ? (
@@ -91,22 +91,22 @@ export default function Landing() {
           ) : (
             <>
               <h2 className="mt-2 font-display text-2xl font-bold">Choose your faction</h2>
-              <p className="mt-1 text-sm text-white/50">Every point you win goes to your college.</p>
-              <div className="mt-6 space-y-2">
+              <p className="mt-1 text-sm text-white/50">12 Hyderabad colleges. Every point you win goes to yours.</p>
+              <div className="mt-6 grid grid-cols-3 gap-2">
                 {COLLEGE_IDS.map((id) => {
                   const c = COLLEGES[id];
                   const on = college === id;
                   return (
-                    <button key={id} onClick={() => setCollege(id)}
-                      className="flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition"
-                      style={{ borderColor: on ? c.color : "rgba(255,255,255,0.08)", background: on ? `${c.color}14` : "rgba(255,255,255,0.02)" }}>
-                      <span className="h-3 w-3 rounded-full" style={{ background: c.color, boxShadow: `0 0 12px ${c.color}` }} />
-                      <span className="font-semibold">{c.name}</span>
-                      <span className="truncate text-xs text-white/40">{c.full}</span>
+                    <button key={id} onClick={() => setCollege(id)} title={c.full}
+                      className="press flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 transition"
+                      style={{ borderColor: on ? c.color : "rgba(255,255,255,0.08)", background: on ? `${c.color}1a` : "rgba(255,255,255,0.03)" }}>
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color, boxShadow: `0 0 12px ${c.color}` }} />
+                      <span className="text-sm font-semibold">{c.name}</span>
                     </button>
                   );
                 })}
               </div>
+              <p className="mt-3 truncate text-center text-xs text-white/45">{COLLEGES[college].full}</p>
               <button onClick={() => join({ tag, avatar, college })} className="btn-glow mt-8 w-full" style={{ "--c": color }}>
                 Join {COLLEGES[college].name} <ArrowRight size={18} />
               </button>

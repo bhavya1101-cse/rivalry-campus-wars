@@ -13,7 +13,7 @@ export default function Logo({ color }) {
   return (
     <Link to="/" className="flex items-center gap-2.5">
       <Mark color={color} />
-      <span className="font-display text-lg font-bold tracking-[0.14em]">RIVALRY</span>
+      <span className="hidden font-display text-lg font-bold tracking-[0.14em] sm:inline">RIVALRY</span>
     </Link>
   );
 }

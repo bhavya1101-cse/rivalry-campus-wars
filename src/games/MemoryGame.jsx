@@ -4,7 +4,7 @@ import { sfx } from "../lib/sound.js";
 import { GameHud } from "./GameHud.jsx";
 
 // Pattern Lock: watch the sequence, repeat it. It grows every round.
-export default function MemoryGame({ seed, color, onEnd }) {
+export default function MemoryGame({ seed, color, onEnd, onScore }) {
   const sequence = useMemo(() => {
     const r = rng("memory-" + seed);
     return Array.from({ length: 40 }, () => Math.floor(r() * 9));
@@ -58,10 +58,12 @@ export default function MemoryGame({ seed, color, onEnd }) {
     if (step + 1 === round) {
       scoreRef.current += round * 10;
       setScore(scoreRef.current);
+      onScore?.(scoreRef.current);
       setPhase("show");
       setRound((r) => r + 1);
     } else {
       setScore(scoreRef.current);
+      onScore?.(scoreRef.current);
       setStep(step + 1);
     }
   };
@@ -69,7 +71,7 @@ export default function MemoryGame({ seed, color, onEnd }) {
   return (
     <div>
       <GameHud score={score} remaining={`Round ${round}`} label="Level" color={color} />
-      <div className="arena flex h-[58vh] max-h-[460px] min-h-[320px] flex-col items-center justify-center rounded-3xl p-5">
+      <div className="arena flex h-[58vh] max-h-[460px] min-h-[320px] flex-col items-center justify-center rounded-[26px] p-5">
         <p className="mb-5 h-5 text-sm text-white/50">
           {phase === "show" ? "Watch…" : phase === "input" ? `Your turn · ${step}/${round}` : "Pattern broken"}
         </p>

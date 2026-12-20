@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Trophy, Plus, LogIn, Copy, Crown, ArrowLeft, RotateCcw, Swords } from "lucide-react";
 import { useGame } from "../store/GameContext.jsx";
-import { COLLEGES, COLLEGE_IDS, GAMES, BOT_NAMES, AVATARS } from "../data/world.js";
-import { rng, code as makeCode, pick, copy, shareLink } from "../lib/utils.js";
+import { COLLEGES, COLLEGE_IDS, GAMES, BOT_NAMES, AVATARS, POTS } from "../data/world.js";
+import { rng, code as makeCode, pick, copy, shareLink, fmt } from "../lib/utils.js";
 import { botScore } from "../games/index.js";
 import ChallengeSession from "../components/ChallengeSession.jsx";
 import ResultScreen from "../components/ResultScreen.jsx";
@@ -12,7 +12,7 @@ import { Avatar, Panel } from "../components/ui.jsx";
 const ROUND_NAMES = { qf: "Quarterfinal", sf: "Semifinal", f: "Final" };
 const NEXT = { qf: "sf", sf: "f", f: "done" };
 
-function buildTournament({ name, game, tcode, player }) {
+function buildTournament({ name, game, tcode, player, pot = 1000 }) {
   const r = rng("tour-" + tcode);
   const used = new Set();
   const bots = Array.from({ length: 7 }, () => {
@@ -23,7 +23,7 @@ function buildTournament({ name, game, tcode, player }) {
   });
   const players = [{ name: player.tag, avatar: player.avatar, college: player.college, isYou: true }, ...bots];
   const qf = [0, 2, 4, 6].map((i) => ({ a: i, b: i + 1, sa: null, sb: null, w: null }));
-  return { id: tcode + "-" + Date.now(), code: tcode, name, game, players, rounds: { qf, sf: [], f: [] }, round: "qf", champion: null, out: null, createdAt: Date.now() };
+  return { id: tcode + "-" + Date.now(), code: tcode, name, game, pot, players, rounds: { qf, sf: [], f: [] }, round: "qf", champion: null, out: null, createdAt: Date.now() };
 }
 
 // Resolve the current round; yourScore is used for your match (if you're still in)
@@ -61,15 +61,17 @@ function autoFinish(t) {
 }
 
 export function TournamentList() {
-  const { tournaments, player, saveTournament } = useGame();
+  const { tournaments, player, saveTournament, canStake } = useGame();
   const navigate = useNavigate();
   const [name, setName] = useState(`${player.college} Showdown`);
   const [game, setGame] = useState("reaction");
+  const [pot, setPot] = useState(POTS[0]);
   const [joinCode, setJoinCode] = useState("");
 
-  const create = (tcode = makeCode(5), g = game, n = name) => {
-    const t = buildTournament({ name: n, game: g, tcode, player });
-    saveTournament(t);
+  const create = (tcode = makeCode(5), g = game, n = name, p = pot) => {
+    if (!canStake(p / 2)) return;
+    const t = buildTournament({ name: n, game: g, tcode, player, pot: p });
+    saveTournament(t, -p / 2);
     navigate(`/tournaments/${t.id}`);
   };
 
@@ -77,7 +79,7 @@ export function TournamentList() {
     const c = joinCode.trim().toUpperCase();
     if (c.length < 4) return;
     const r = rng("tour-meta-" + c);
-    create(c, pick(Object.keys(GAMES), r), `Tournament ${c}`);
+    create(c, pick(["reaction", "memory", "logic", "chaos", "vault"], r), `Tournament ${c}`, pick(POTS, r));
   };
 
   return (
@@ -98,7 +100,7 @@ export function TournamentList() {
             <Link key={t.id} to={`/tournaments/${t.id}`} className="panel flex items-center justify-between gap-4 p-4 transition hover:bg-white/[0.04]">
               <div>
                 <p className="font-semibold">{t.name}</p>
-                <p className="text-xs text-white/40">{GAMES[t.game].name} · code {t.code}</p>
+                <p className="text-xs text-white/40">{GAMES[t.game].name} · {fmt(t.pot || 0)} PTS pot · code {t.code}</p>
               </div>
               <span className={`rounded-full px-3 py-1 text-xs font-semibold ${t.champion?.isYou ? "bg-yellow-400/15 text-yellow-300" : t.round === "done" ? "bg-white/10 text-white/50" : "bg-emerald-400/15 text-emerald-300"}`}>
                 {t.champion?.isYou ? "Champion" : t.round === "done" ? "Finished" : t.out ? "Eliminated" : ROUND_NAMES[t.round]}
@@ -119,6 +121,12 @@ export function TournamentList() {
               </button>
             ))}
           </div>
+          <div className="mt-3 grid grid-cols-4 gap-1.5">
+            {POTS.map((p) => (
+              <button key={p} onClick={() => setPot(p)} className={`press rounded-xl py-2 text-xs font-bold ${pot === p ? "bg-yellow-300 text-black" : "bg-white/[0.06] text-white/60"}`}>{p / 1000}K</button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-white/45">Buy-in {fmt(pot / 2)} PTS · Champion takes {fmt(pot)} · Finalist gets the buy-in back</p>
           <button onClick={() => create()} className="btn-glow mt-4 w-full" style={{ "--c": COLLEGES[player.college].color }}>Create</button>
         </Panel>
 
@@ -146,7 +154,7 @@ function PlayerRow({ p, score, win }) {
 export function TournamentDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { tournaments, saveTournament, finishChallenge, player, notify } = useGame();
+  const { tournaments, saveTournament, finishChallenge, player, notify, canStake } = useGame();
   const [playing, setPlaying] = useState(false);
   const t = tournaments.find((x) => x.id === id);
   if (!t) return <p className="text-white/60">Tournament not found. <Link to="/tournaments" className="underline">Back</Link></p>;
@@ -169,17 +177,21 @@ export function TournamentDetail() {
         subtitle={`${t.name} · ${ROUND_NAMES[t.round]}`}
         title={`vs ${opp.name}`}
         targetText={`${opp.name} (${opp.college}) scored ${oppScore}. Beat it to advance.`}
+        rival={{ name: opp.name, color: COLLEGES[opp.college].color, score: oppScore }}
+        curses
         onFinish={(score) => {
           const r = finishChallenge({ game: t.game, score, target: oppScore + 1, mode: "tournament", label: `${t.name} ${ROUND_NAMES[t.round]}` });
           let next = resolveRound(t, score);
+          const lostFinal = next.out === "f";
           if (next.out) next = autoFinish(next);
-          saveTournament(next);
-          return { ...r, next };
+          const prize = next.champion?.isYou ? t.pot || 0 : lostFinal ? (t.pot || 0) / 2 : 0;
+          saveTournament(next, prize);
+          return { ...r, next, prize };
         }}
         renderResult={(r) => (
           <ResultScreen
             headline={r.next.champion?.isYou ? "CHAMPION!" : r.won ? "You advance!" : `Out in the ${ROUND_NAMES[t.round].toLowerCase()}`}
-            sub={r.next.champion?.isYou ? "You won the tournament. Title unlocked: Champion." : r.won ? `Next: ${ROUND_NAMES[r.next.round]}` : `${oppScore - r.score + 1} points short. Start a rematch tournament and come back stronger.`}
+            sub={r.next.champion?.isYou ? `You won the tournament and ${fmt(r.prize)} PTS. Title unlocked: Champion.` : r.prize ? `Runner-up — buy-in of ${fmt(r.prize)} PTS returned.` : r.won ? `Next: ${ROUND_NAMES[r.next.round]}` : `${oppScore - r.score + 1} points short. Start a rematch tournament and come back stronger.`}
             won={r.won}
             color={color}
             score={r.score}
@@ -194,8 +206,10 @@ export function TournamentDetail() {
     );
 
   const rematch = () => {
-    const nt = buildTournament({ name: t.name, game: t.game, tcode: makeCode(5), player });
-    saveTournament(nt);
+    const p = t.pot || POTS[0];
+    if (!canStake(p / 2)) return;
+    const nt = buildTournament({ name: t.name, game: t.game, tcode: makeCode(5), player, pot: p });
+    saveTournament(nt, -p / 2);
     navigate(`/tournaments/${nt.id}`);
   };
 
@@ -204,7 +218,7 @@ export function TournamentDetail() {
       <Link to="/tournaments" className="mb-4 flex items-center gap-1.5 text-sm text-white/50 hover:text-white"><ArrowLeft size={16} /> Tournaments</Link>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.25em] text-white/40">{GAMES[t.game].name}</p>
+          <p className="text-xs uppercase tracking-[0.25em] text-white/40">{GAMES[t.game].name} · {fmt(t.pot || 0)} PTS pot</p>
           <h1 className="mt-1 font-display text-3xl font-bold">{t.name}</h1>
         </div>
         <button onClick={async () => (await copy(`Join my RIVALRY tournament "${t.name}" with code ${t.code}: ${shareLink("/tournaments")}`)) && notify("Invite copied!")} className="btn-ghost">

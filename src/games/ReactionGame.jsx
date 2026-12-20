@@ -3,27 +3,29 @@ import { rng } from "../lib/utils.js";
 import { sfx } from "../lib/sound.js";
 import { GameHud } from "./GameHud.jsx";
 
-const DURATION = 30000;
+const DURATION = 18000;
+const GREEN = "#4ade80";
 
-// Reflex Rush: tap targets before they vanish. Same seed => same targets for everyone.
-export default function ReactionGame({ seed, color, onEnd }) {
+// Reflex Rush: hit glowing green targets, avoid red bombs. Same seed => same layout for everyone.
+export default function ReactionGame({ seed, onEnd, onScore }) {
   const targets = useMemo(() => {
     const r = rng("reaction-" + seed);
     const list = [];
-    let t = 400;
+    let t = 350;
     let i = 0;
-    while (t < DURATION - 600) {
+    while (t < DURATION - 500) {
       const progress = t / DURATION;
+      const roll = r();
       list.push({
         id: i++,
         t,
-        x: 8 + r() * 84,
+        x: 9 + r() * 82,
         y: 10 + r() * 78,
-        life: 1300 - progress * 550,
-        size: 64 - progress * 22,
-        gold: r() < 0.08,
+        life: 1150 - progress * 450,
+        size: 66 - progress * 18,
+        kind: roll < 0.18 + progress * 0.1 ? "bomb" : roll > 0.93 ? "gold" : "green",
       });
-      t += 720 - progress * 360 + r() * 160;
+      t += 520 - progress * 220 + r() * 140;
     }
     return list;
   }, [seed]);
@@ -33,10 +35,18 @@ export default function ReactionGame({ seed, color, onEnd }) {
   const [combo, setCombo] = useState(0);
   const [hit, setHit] = useState({});
   const [pops, setPops] = useState([]);
+  const [shake, setShake] = useState(0);
   const start = useRef(performance.now());
   const missed = useRef(new Set());
   const done = useRef(false);
   const scoreRef = useRef(0);
+  const comboRef = useRef(0);
+
+  const setScoreBoth = (v) => {
+    scoreRef.current = Math.max(0, v);
+    setScore(scoreRef.current);
+    onScore?.(scoreRef.current);
+  };
 
   useEffect(() => {
     let raf;
@@ -56,63 +66,94 @@ export default function ReactionGame({ seed, color, onEnd }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // targets that expired without a tap break the combo
+  // A missed green target breaks the combo (bombs are meant to be missed)
   useEffect(() => {
     for (const tg of targets) {
-      if (now > tg.t + tg.life && !hit[tg.id] && !missed.current.has(tg.id)) {
+      if (tg.kind !== "bomb" && now > tg.t + tg.life && !hit[tg.id] && !missed.current.has(tg.id)) {
         missed.current.add(tg.id);
+        comboRef.current = 0;
         setCombo(0);
       }
     }
   }, [now]);
 
+  const pop = (tg, text, tone) => setPops((p) => [...p.slice(-7), { id: tg.id + "-" + Date.now(), x: tg.x, y: tg.y, text, tone }]);
+
   const tap = (tg, e) => {
     e.stopPropagation();
-    if (hit[tg.id]) return;
-    const gain = (tg.gold ? 30 : 10) + Math.min(combo, 10) * 2;
-    scoreRef.current += gain;
-    setScore(scoreRef.current);
-    setCombo((c) => c + 1);
+    if (hit[tg.id] || done.current) return;
     setHit((h) => ({ ...h, [tg.id]: true }));
-    setPops((p) => [...p.slice(-6), { id: tg.id, x: tg.x, y: tg.y, gain }]);
-    sfx.hit(combo);
+
+    if (tg.kind === "bomb") {
+      setScoreBoth(scoreRef.current - 40);
+      comboRef.current = 0;
+      setCombo(0);
+      setShake((s) => s + 1);
+      sfx.bomb();
+      if (navigator.vibrate) navigator.vibrate(120);
+      pop(tg, "−40 BOOM", "bad");
+      return;
+    }
+
+    const c = comboRef.current + 1;
+    comboRef.current = c;
+    setCombo(c);
+    const mult = c >= 10 ? 3 : c >= 5 ? 2 : 1;
+    const gain = (tg.kind === "gold" ? 50 : 10) * mult;
+    setScoreBoth(scoreRef.current + gain);
+    sfx.hit(c);
+    if (c === 5 || c === 10) {
+      sfx.combo(mult);
+      pop(tg, `${mult}X COMBO`, "combo");
+    } else pop(tg, `+${gain}`, tg.kind === "gold" ? "gold" : "good");
   };
 
   const missTap = () => {
-    if (combo > 0) sfx.miss();
+    if (comboRef.current > 0) sfx.miss();
+    comboRef.current = 0;
     setCombo(0);
   };
 
   const live = targets.filter((tg) => now >= tg.t && now <= tg.t + tg.life && !hit[tg.id]);
+  const mult = combo >= 10 ? 3 : combo >= 5 ? 2 : 1;
 
   return (
     <div>
-      <GameHud score={score} combo={combo} remaining={DURATION - now} total={DURATION} color={color} />
-      <div onPointerDown={missTap} className="arena relative h-[58vh] max-h-[460px] min-h-[320px] w-full touch-none select-none overflow-hidden rounded-3xl">
+      <GameHud score={score} combo={combo} comboText={mult > 1 ? `${mult}X · ${combo} combo` : null} remaining={DURATION - now} total={DURATION} color={GREEN} />
+      <div
+        key={shake}
+        onPointerDown={missTap}
+        className={`arena relative h-[56vh] max-h-[440px] min-h-[300px] w-full touch-none select-none overflow-hidden rounded-[26px] ${shake ? "shake" : ""}`}
+      >
         {live.map((tg) => {
           const lifeLeft = 1 - (now - tg.t) / tg.life;
+          const color = tg.kind === "bomb" ? "#ef4444" : tg.kind === "gold" ? "#facc15" : GREEN;
           return (
             <button
               key={tg.id}
               onPointerDown={(e) => tap(tg, e)}
-              className="target absolute -translate-x-1/2 -translate-y-1/2 rounded-full"
+              className={`target absolute flex items-center justify-center rounded-full ${tg.kind === "bomb" ? "bomb" : ""}`}
               style={{
                 left: `${tg.x}%`,
                 top: `${tg.y}%`,
                 width: tg.size,
                 height: tg.size,
-                "--c": tg.gold ? "#facc15" : color,
-                transform: `translate(-50%,-50%) scale(${0.6 + lifeLeft * 0.4})`,
+                "--c": color,
+                transform: `translate(-50%,-50%) scale(${0.65 + lifeLeft * 0.35})`,
               }}
-              aria-label="target"
+              aria-label={tg.kind === "bomb" ? "bomb" : "target"}
             >
-              <span className="absolute inset-[30%] rounded-full bg-white/90" />
+              {tg.kind === "bomb" ? <span className="text-xl">💣</span> : <span className="absolute inset-[32%] rounded-full bg-white/90" />}
             </button>
           );
         })}
         {pops.map((p) => (
-          <span key={p.id} className="pop pointer-events-none absolute text-sm font-bold" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
-            +{p.gain}
+          <span
+            key={p.id}
+            className={`pop pointer-events-none absolute font-display font-bold ${p.tone === "combo" ? "text-2xl text-yellow-300" : p.tone === "bad" ? "text-lg text-red-400" : p.tone === "gold" ? "text-lg text-yellow-300" : "text-base text-green-300"}`}
+            style={{ left: `${p.x}%`, top: `${p.y}%` }}
+          >
+            {p.text}
           </span>
         ))}
       </div>

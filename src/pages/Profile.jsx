@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Lock, Crown, Volume2, VolumeX, Siren, RotateCcw } from "lucide-react";
+import { Lock, Crown, Volume2, VolumeX, Siren, RotateCcw, ShieldCheck, ShieldAlert, Wallet, Gift } from "lucide-react";
 import { useGame } from "../store/GameContext.jsx";
 import { TITLES, TIERS, GAMES, tierFor, levelFor } from "../data/world.js";
 import { Avatar, Bar, Panel, Stat } from "../components/ui.jsx";
@@ -7,7 +7,7 @@ import { isMuted, setMuted } from "../lib/sound.js";
 import { timeAgo } from "../lib/utils.js";
 
 export default function Profile() {
-  const { player, college, triggerAttack, reset, notify } = useGame();
+  const { player, college, triggerAttack, reset, notify, flagCheat, drainPoints, setModal } = useGame();
   const [muted, setM] = useState(isMuted());
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -39,7 +39,7 @@ export default function Profile() {
           <Stat label="Played" value={player.played} />
           <Stat label="Win rate" value={`${winRate}%`} />
           <Stat label="Streak" value={`${player.streak}🔥`} sub={`${player.shields} shields`} />
-          <Stat label="Coins" value={player.coins} />
+          <Stat label="Points" value={player.pts.toLocaleString("en-IN")} sub="PTS" />
         </div>
 
         <Panel title={<span className="flex items-center gap-2"><Crown size={15} /> Titles · {player.titles.length}/{TITLES.length}</span>}>
@@ -63,6 +63,28 @@ export default function Profile() {
       </div>
 
       <aside className="space-y-5">
+        <Panel title={<span className="flex items-center gap-2"><ShieldCheck size={15} className="text-emerald-300" /> FairPlay Sentinel</span>}>
+          <div className="flex items-end justify-between">
+            <p className="font-display text-4xl font-bold" style={{ color: player.fairplay.score >= 90 ? "#4ade80" : player.fairplay.score >= 70 ? "#facc15" : "#f87171" }}>
+              {player.fairplay.score}<span className="text-lg text-white/35">/100</span>
+            </p>
+            <p className="text-xs text-white/40">Trust score</p>
+          </div>
+          <p className="mt-2 text-xs text-white/45">Watches for tab switching and auto-clicker speed during live matches. Flags void the match and forfeit the stake.</p>
+          {player.fairplay.flags.length > 0 && (
+            <ul className="mt-3 space-y-1.5">
+              {player.fairplay.flags.slice(0, 4).map((f, i) => (
+                <li key={i} className="flex gap-2 text-xs text-red-300"><ShieldAlert size={13} className="mt-0.5 shrink-0" /> <span className="flex-1">{f.reason}</span> <span className="text-white/30">{timeAgo(f.t)}</span></li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title={<span className="flex items-center gap-2"><Wallet size={15} className="text-yellow-300" /> Points</span>}>
+          <p className="font-display text-3xl font-bold text-yellow-300">{player.pts.toLocaleString("en-IN")} <span className="text-base text-white/40">PTS</span></p>
+          <button onClick={() => setModal({ type: "rewards" })} className="btn-ghost mt-3 w-full"><Gift size={15} /> Daily rewards & ads</button>
+        </Panel>
+
         <Panel title="Personal bests">
           <div className="space-y-3">
             {Object.values(GAMES).map((g) => (
@@ -98,9 +120,11 @@ export default function Profile() {
           </button>
           <div className="mt-4 border-t border-white/[0.06] pt-4">
             <p className="mb-2 text-xs uppercase tracking-[0.18em] text-white/30">Demo controls</p>
-            <button onClick={() => { triggerAttack(); notify("A rival just attacked your territory"); }} className="btn-ghost w-full text-sm">
-              <Siren size={15} /> Simulate a rival attack
-            </button>
+            <div className="space-y-2">
+              <button onClick={triggerAttack} className="btn-ghost w-full text-sm"><Siren size={15} /> Simulate a rival attack</button>
+              <button onClick={() => flagCheat("Demo: auto-clicker pattern detected")} className="btn-ghost w-full text-sm"><ShieldAlert size={15} /> Simulate cheat alert</button>
+              <button onClick={drainPoints} className="btn-ghost w-full text-sm"><Wallet size={15} /> Drain to 0 PTS</button>
+            </div>
             {confirmReset ? (
               <button onClick={reset} className="mt-2 w-full rounded-xl bg-red-500/90 py-2 text-sm font-semibold">Tap again to erase progress</button>
             ) : (

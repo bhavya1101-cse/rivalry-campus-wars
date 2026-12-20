@@ -2,9 +2,9 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Swords, Send, RotateCcw, Map } from "lucide-react";
 import { useGame } from "../store/GameContext.jsx";
-import { COLLEGES, GAMES } from "../data/world.js";
+import { COLLEGES, GAMES, POTS } from "../data/world.js";
 import ChallengeSession from "../components/ChallengeSession.jsx";
-import ResultScreen, { titleNotes } from "../components/ResultScreen.jsx";
+import ResultScreen, { titleNotes, potStat } from "../components/ResultScreen.jsx";
 import { Avatar } from "../components/ui.jsx";
 import { copy, shareLink, whatsapp, newSeed } from "../lib/utils.js";
 
@@ -21,11 +21,12 @@ export default function Duel() {
   const name = qs.get("n") || "A rival";
   const col = COLLEGES[qs.get("c")] ? qs.get("c") : "VNR";
   const av = qs.get("a") || "👾";
+  const pot = POTS.includes(Number(qs.get("p"))) ? Number(qs.get("p")) : POTS[0];
   const color = COLLEGES[player.college].color;
 
   const send = async (score, sameSeed = true) => {
     const s = sameSeed ? seed : newSeed();
-    const url = shareLink(`/duel?g=${game}&seed=${s}&s=${score}&n=${encodeURIComponent(player.tag)}&c=${player.college}&a=${encodeURIComponent(player.avatar)}`);
+    const url = shareLink(`/duel?g=${game}&seed=${s}&s=${score}&n=${encodeURIComponent(player.tag)}&c=${player.college}&a=${encodeURIComponent(player.avatar)}&p=${pot}`);
     const text = sameSeed
       ? `⚔️ ${player.tag} answered your RIVALRY duel with ${score}. Your move: ${url}`
       : `⚔️ Revenge duel! I scored ${score} in ${GAMES[game].name}. Beat me: ${url}`;
@@ -54,7 +55,7 @@ export default function Duel() {
           </div>
         </div>
         <h1 className="mt-8 font-display text-3xl font-bold">Beat {theirScore}</h1>
-        <p className="mt-2 text-white/60">{GAMES[game].name} · same targets, same speed. Pure skill.</p>
+        <p className="mt-2 text-white/60">{GAMES[game].name} · same round, pure skill · {pot.toLocaleString("en-IN")} PTS pot</p>
         <button onClick={() => setStarted(true)} className="btn-glow mt-8 w-full" style={{ "--c": color }}>Accept duel</button>
         <button onClick={() => navigate("/")} className="mt-2 w-full py-2 text-sm text-white/40 hover:text-white/70">Not now</button>
       </div>
@@ -67,7 +68,9 @@ export default function Duel() {
       color={color}
       subtitle={`Duel vs ${name}`}
       title={`Beat ${theirScore}`}
-      onFinish={(score) => finishChallenge({ game, score, target: theirScore + 1, mode: "duel", label: `Duel vs ${name}` })}
+      rival={{ name, color: COLLEGES[col].color, score: theirScore }}
+      stakes={{ enabled: true, fixedPot: pot }}
+      onFinish={(score, stake) => finishChallenge({ game, score, target: theirScore + 1, mode: "duel", label: `Duel vs ${name}`, ...stake })}
       renderResult={(r, retry) => (
         <ResultScreen
           headline={r.won ? "You won the duel" : "Duel lost"}
@@ -77,9 +80,9 @@ export default function Duel() {
           score={r.score}
           celebrateIt={r.won}
           stats={[
+            potStat(r.pot),
             { label: "You", value: r.score, color },
             { label: name.slice(0, 10), value: theirScore, color: COLLEGES[col].color },
-            { label: "XP", value: `+${r.xp}` },
           ]}
           notes={[r.fuel && { icon: "flame", text: "Comeback fuel: +20% energy on your next war challenge." }, ...titleNotes(r.newTitles)]}
         >

@@ -15,7 +15,7 @@ export default function ResultScreen({ headline, sub, won, color, score, stats =
   return (
     <div className="rise mx-auto max-w-md pt-4 text-center">
       <div
-        className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl"
+        className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px]"
         style={{ background: won ? `${color}22` : "rgba(239,68,68,0.12)", boxShadow: `0 0 70px ${won ? color : "#ef4444"}44` }}
       >
         {won ? <Trophy size={34} style={{ color }} /> : <RotateCcw size={32} className="text-red-400" />}
@@ -27,7 +27,7 @@ export default function ResultScreen({ headline, sub, won, color, score, stats =
       <p className="text-xs uppercase tracking-[0.25em] text-white/40">points</p>
 
       {stats.length > 0 && (
-        <div className="panel mt-6 grid grid-cols-3 divide-x divide-white/[0.06] py-4">
+        <div className="glass mt-6 grid grid-cols-3 divide-x divide-white/[0.08] py-4">
           {stats.map((s) => (
             <div key={s.label}>
               <p className="font-display text-xl font-bold" style={{ color: s.color }}>{s.value}</p>
@@ -40,7 +40,7 @@ export default function ResultScreen({ headline, sub, won, color, score, stats =
       {notes.length > 0 && (
         <div className="mt-4 space-y-2 text-left">
           {notes.filter(Boolean).map((n, i) => (
-            <div key={i} className="flex items-start gap-2.5 rounded-2xl border border-white/[0.06] bg-white/[0.02] px-4 py-3 text-sm">
+            <div key={i} className="glass flex items-start gap-2.5 px-4 py-3 text-sm">
               {n.icon === "crown" ? <Crown size={16} className="mt-0.5 shrink-0 text-yellow-300" /> :
                 n.icon === "flame" ? <Flame size={16} className="mt-0.5 shrink-0 text-orange-300" /> :
                 n.icon === "shield" ? <ShieldCheck size={16} className="mt-0.5 shrink-0 text-cyan-300" /> :
@@ -54,6 +54,13 @@ export default function ResultScreen({ headline, sub, won, color, score, stats =
       <div className="mt-6 space-y-2">{children}</div>
     </div>
   );
+}
+
+// Points line for the result stats
+export function potStat(pot) {
+  if (!pot) return { label: "PTS", value: "–" };
+  const v = pot.net;
+  return { label: pot.revenge ? "Revenge pot" : "Match pot", value: `${v >= 0 ? "+" : "−"}${Math.abs(v).toLocaleString("en-IN")}`, color: v >= 0 ? "#facc15" : "#f87171" };
 }
 
 export function titleNotes(ids = []) {

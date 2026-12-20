@@ -30,48 +30,71 @@ Students play a quick game, check the leaderboard and leave. There is:
 
 ## 🕹️ How to play
 
-1. **Pick a gamer tag, an avatar and your college** (BVRIT, VNR, CBIT, CMR, MGIT).
-2. Open the **War Room**: a hex map of 8 campus territories, each held by a college.
-3. Tap a territory and **Attack**, **Defend** or **Reinforce** it by playing its challenge:
+1. Pick a gamer tag, an avatar and one of **12 Hyderabad colleges**: BVRIT, VNR VJIET, CBIT, GRIET, JNTUH, Vasavi, MGIT, CVR, KMIT, SNIST, MREC, CMR.
+2. Open the **War Room**: a hex map of 8 territories, each held by a college.
+3. Tap a territory → choose a **match pot** → **Attack / Defend** by beating the rival champion's score:
 
-| Territory | Challenge |
+| Territory | Game |
 |---|---|
-| ⚡ Speed Zone · The Colosseum | **Reflex Rush**: tap glowing targets before they vanish (30s, combos) |
-| 🧠 Brain Fortress · Old Library | **Pattern Lock**: repeat a growing light sequence |
-| 🔢 Cyber District · Night Market | **Quick Calc**: pick the bigger expression, fast (40s, streaks) |
-| ❓ Mystery Island | Random challenge, **2× energy** |
-| 🔥 Streak City | Daily check-in, held by the most loyal college |
+| ⚡ Speed Zone · The Colosseum | **Reflex Rush**: 18s, hit green targets, dodge 💣 bombs (−40, screen shake), 2X/3X combos |
+| 🧠 Brain Fortress | **Pattern Lock**: repeat a growing light sequence |
+| 💣 Bomb Vault | **Blind Defuse**: the timer glitches to `?.??` at 1.20s, so you cut the wire at exactly 3.00s by counting in your head (3 wires) |
+| 🤡 Chaos District | **Campus Troll Test**: 75% Attendance Panic, Fake Ad Sniper, Reverse Psychology (5s each) |
+| 🔢 Old Library | **Quick Calc**: pick the bigger expression, fast |
+| ❓ Mystery Island | Random game, **2× energy** |
+| 🔥 Streak City | Daily check-in |
 
-4. Your score becomes **energy**. The college with the most energy owns the territory.
-5. Rival colleges keep attacking in real time. Hold your ground or take theirs.
+A **live ghost bar** races your score against the rival's during every battle, and rivals can hit you with **sabotage curses** (Screen Flip or a fake iOS "Low Battery" alert).
 
-## 🔁 Retention: why students come back tomorrow
+## 🪙 Points economy
 
-| Mechanic | What it does |
+| Pot | Normal battle (each side stakes 50%) | Revenge battle (each side stakes 25% + 2× bonus) |
+|---|---|---|
+| 1,000 | stake 500 → win 1,000 | stake 250 + 500 bonus → win 1,000 |
+| 2,000 | stake 1,000 → win 2,000 | stake 500 + 1,000 bonus → win 2,000 |
+| 5,000 | stake 2,500 → win 5,000 | stake 1,250 + 2,500 bonus → win 5,000 |
+| 10,000 | stake 5,000 → win 10,000 | stake 2,500 + 5,000 bonus → win 10,000 |
+
+- **Revenge needs consent:** the rival must accept. If they decline, the match is cancelled, nobody loses PTS, and the rival gets a **"Challenge Dodged"** tag with a cooldown.
+- **Never a dead end:** with 0 PTS or too few for a stake, a recovery modal offers a **3s sponsor ad (+250 PTS)**, which is exactly enough for a 1K revenge battle, or **daily rewards**.
+- **7-day login ladder:** 100 → 150 → 250 → 400 → 600 → 800 → **1,500**. It's loss-safe: a missed day pauses the ladder instead of resetting it.
+- Duels carry the pot in the link. Tournaments have a buy-in (50% of the pot); the champion takes the full pot and the finalist gets the buy-in back.
+
+## 🛡️ FairPlay Sentinel (anti-cheat)
+
+- Detects **tab switching** (`visibilitychange`) and **auto-clicker speed** (5 taps in under 140ms) during live matches.
+- When triggered: the match freezes, the score is voided, the stake is forfeited, the Dynamic Island shows a red alert with a siren, and a flag is logged.
+- The **FairPlay Trust Score** (out of 100) and recent flags are shown on the Profile.
+- Duels and tournaments use **seeded rounds**, so everyone gets identical targets, sequences and questions.
+
+## 🔁 Retention
+
+| Mechanic | Why players come back |
 |---|---|
-| 🚨 **Revenge Protocol** | Lose a territory → red alert, 10-minute countdown, **2× energy** to strike back. Winning unlocks *Comeback King* + 150 coins + 150 XP |
-| 🌍 **A persistent war** | Rival colleges keep fighting while you're away. Returning shows a **"While you were away"** report with what you lost |
-| 🔥 **Daily streaks + shields** | Every 3-day streak earns a **shield** that protects the streak if you miss a day |
-| 🎯 **Daily missions** | 3 fresh missions every day (play, earn energy, duel a friend) with XP and coin rewards |
-| 💪 **Comeback fuel** | Losing still gives XP **and +20% energy on your next run**. Near-miss messages show how close you came |
-| ⚔️ **One-link duels** | Send a link; your friend plays the **same seeded game** and has to beat your score. They can send revenge back |
-| 🏆 **Tournaments** | 8-player brackets (QF → SF → Final), shareable codes, and a one-tap **rematch tournament** if you're knocked out |
-| 👥 **Squads** | Squads of 3–5, MVP highlight, squad rankings, and a **Rally** button during Revenge Protocol |
-| 🏅 **Identity** | Tiers (Bronze → Diamond), levels, 8 titles (*First Blood, Conqueror, Territory Defender, Comeback King, Duelist, Squad Leader, Champion, Loyal Warrior*), personal bests, match history |
-| 📡 **Live feed** | Captures, attacks and revenges stream in as they happen |
+| 🚨 Revenge Protocol | Lose a territory → Dynamic Island alert, 10-minute countdown, half-stake revenge with a 2× bonus |
+| 🌍 Persistent war | Rivals keep attacking while you're away, and you get a "While you were away" report |
+| 📅 7-day rewards + streak shields | Daily reasons to open the app, and missing a day doesn't punish you |
+| 🎯 Daily missions | Fresh goals every day with PTS and XP rewards |
+| 💪 Comeback fuel | Losses still earn XP and +20% energy on the next run, with near-miss messages |
+| ⚔️ Duels, 🏆 tournaments, 👥 squads | Social invites by link, with squad rally during revenge |
+| 🏅 Identity | Tiers, levels, 8 titles, personal bests, history, campus rank |
 
-## 🛡️ Fair play
+## 📊 Leaderboards (3 tabs)
 
-- **Seeded games:** duels and tournament rounds use the same seed, so both players get identical targets, sequences and questions. It comes down to skill alone.
-- **Time-boxed rounds**, validated scoring and combo rules sit inside the game engine.
-- *Production next step:* server-side validation (re-simulating a run from recorded inputs and its seed) plus rate limits.
+1. **Colleges:** rank, territories, total energy, active squads, a **fairness-adjusted score** (capped top-player average plus energy per squad, so smaller colleges can win) and a live momentum trend. Tap a college to open its board.
+2. **Campus:** pick any of the 12 colleges and see students with branch and year, energy, streak, revenge wins and title. A **"You are #N"** banner shows the gap to the next rank, with 1-click **Invite to Squad**.
+3. **All Hyderabad:** top players across all colleges with college badges and 1-click **Duel**.
+
+## 🎨 Design
+
+A dark iOS "liquid glass" look: an animated aurora mesh background, frosted glass cards (`backdrop-filter: blur saturate(180%)`), 24–28px corners, spring-bounce presses, and an **iOS Dynamic Island** that expands for revenge alerts, captures, rewards, sabotage and anti-cheat. Synthesized Web Audio SFX, with a **mute toggle** in the header.
 
 ## 🛠️ Tech stack
 
 | Layer | Tech |
 |---|---|
 | UI | **React 18** + **Vite**, **Tailwind CSS v4**, React Router |
-| Graphics | SVG hex war map, CSS animations, `canvas-confetti` |
+| Graphics | SVG hex war map, CSS animations, glassmorphism, `canvas-confetti` |
 | Sound | Synthesized Web Audio effects (no audio files) |
 | Game engine | Seeded RNG (mulberry32) for fair, reproducible rounds |
 | State | React context + `localStorage` persistence, live world simulation |
@@ -84,10 +107,10 @@ Students play a quick game, check the leaderboard and leave. There is:
 
 ```
 src/
-  games/            ReactionGame, MemoryGame, LogicGame, shared HUD, bot scoring
+  games/            ReactionGame, MemoryGame, LogicGame, ChaosGame, VaultGame, shared HUD, bot scoring
   pages/            Landing, WarRoom, Play, Duel, Tournaments, Squad, Ranks, Profile
-  components/       Layout (nav, Revenge banner, away report), WarMap, ChallengeSession, ResultScreen
-  store/            GameContext: world simulation, XP, streaks, missions, titles
+  components/       Layout (Dynamic Island, rewards/ad/recovery modals), WarMap, ChallengeSession (pots, ghost bar, curses, anti-cheat), ResultScreen
+  store/            GameContext: world simulation, points economy, revenge consent, FairPlay, streaks, missions
   data/world.js     Colleges, territories, tiers, titles
   lib/              Seeded RNG, sound, confetti, share helpers
 public/             favicon, social preview image, web manifest
@@ -103,14 +126,12 @@ npm run build    # production build in dist/
 
 ## 🎬 3-minute demo script
 
-1. **Landing → Enter the war** → pick a tag, avatar and college.
-2. **War Room**: show the map, standings, missions and live feed.
-3. Tap an enemy territory → **Attack** → play **Reflex Rush** → result screen (energy, XP, title unlocked).
-4. About 25 seconds later a rival attacks → **Revenge Protocol** banner with countdown → **Strike back** at 2× → *Comeback King* 🎉
-   (Or use **Profile → Demo controls → Simulate a rival attack**.)
-5. **Duel a friend** → share the link → a judge plays the same game on their phone.
-6. **Tournaments** → create → play the quarterfinal → bracket updates.
-7. **Squad** → create → invite and Rally.
+1. **Enter the war** → pick a tag, avatar and college (12 options).
+2. **War Room** → tap an enemy territory → pick a **2K pot** → play **Reflex Rush** (watch the ghost bar and dodge the bombs) → result shows the **+PTS pot**.
+3. About 25 seconds later the **Dynamic Island** expands: *"CVR took Speed Zone — Revenge Protocol."* Tap it → the rival **accepts** → half-stake revenge battle → *Comeback King*.
+4. Play **Bomb Vault** (cut at 3.00s blind) or **Chaos District** for a laugh.
+5. **Profile → Demo controls:** *Simulate cheat alert* (siren plus FairPlay alert) → *Drain to 0 PTS* → start a battle → recovery modal → **watch ad +250** → you can afford a 1K revenge again.
+6. **Ranks** → Colleges → tap BVRIT → campus board ("You are #N") → All Hyderabad → **Duel** a rival.
 
 ## 🔮 What's next
 

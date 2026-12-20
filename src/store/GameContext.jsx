@@ -1,46 +1,50 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { COLLEGE_IDS, COLLEGES, TERRITORIES, BOT_NAMES, AVATARS, tierFor } from "../data/world.js";
+import { COLLEGE_IDS, COLLEGES, TERRITORIES, BOT_NAMES, AVATARS, tierFor, potMath, START_PTS, AD_REWARD, DAILY_REWARDS } from "../data/world.js";
 import { rng, code, today, pick } from "../lib/utils.js";
 import { sfx } from "../lib/sound.js";
 
-const KEY = "rivalry-save-v1";
+const KEY = "rivalry-save-v2"; // v2: 12 colleges + points economy (old saves start fresh)
 const TICK_MS = 5000;
 const REVENGE_MS = 10 * 60 * 1000;
+const DODGE_COOLDOWN_MS = 45 * 1000;
 const Ctx = createContext(null);
 
-// ---------- helpers ----------
 const ownerOf = (energy) => Object.entries(energy).sort((a, b) => b[1] - a[1])[0][0];
 const yesterday = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+const tName = (id) => TERRITORIES.find((t) => t.id === id)?.name || id;
 
 function freshMissions() {
   return {
     day: today(),
     items: [
-      { id: "play", label: "Play 3 challenges", goal: 3, progress: 0, xp: 60, coins: 40, claimed: false },
-      { id: "energy", label: "Earn 600 energy for your college", goal: 600, progress: 0, xp: 80, coins: 60, claimed: false },
-      { id: "duel", label: "Challenge a friend to a duel", goal: 1, progress: 0, xp: 50, coins: 50, claimed: false },
+      { id: "play", label: "Play 3 battles", goal: 3, progress: 0, xp: 60, pts: 200, claimed: false },
+      { id: "energy", label: "Earn 600 energy for your college", goal: 600, progress: 0, xp: 80, pts: 300, claimed: false },
+      { id: "duel", label: "Challenge a friend to a duel", goal: 1, progress: 0, xp: 50, pts: 250, claimed: false },
     ],
   };
 }
 
 function freshWorld(college) {
   const r = rng(college + Date.now());
+  const rivals = COLLEGE_IDS.filter((c) => c !== college);
+  const order = [...rivals].sort(() => r() - 0.5);
   const territories = {};
   TERRITORIES.forEach((t, i) => {
-    // Your college starts holding 2 territories; others are shared out
-    const owner = i === 0 || i === 4 ? college : COLLEGE_IDS.filter((c) => c !== college)[i % 4];
+    const owner = i === 0 || i === 4 ? college : order[i % order.length];
     const energy = {};
-    COLLEGE_IDS.forEach((c) => (energy[c] = Math.round(300 + r() * 500)));
+    COLLEGE_IDS.forEach((c) => (energy[c] = Math.round(150 + r() * 450)));
     energy[owner] = Math.round(1100 + r() * 300);
-    // keep one rival close behind so battles feel alive
-    const rival = COLLEGE_IDS.filter((c) => c !== owner)[Math.floor(r() * 4)];
+    if (owner !== college) energy[college] = Math.round(500 + r() * 350);
+    const rival = order[(i + 3) % order.length] === owner ? order[(i + 4) % order.length] : order[(i + 3) % order.length];
     energy[rival] = energy[owner] - Math.round(80 + r() * 220);
     territories[t.id] = { energy, owner };
   });
   return {
     territories,
-    feed: [{ t: Date.now(), text: "The Campus Wars have begun", col: college, kind: "info" }],
+    feed: [{ t: Date.now(), text: "The Campus Wars have begun across Hyderabad", col: college, kind: "info" }],
     revenge: null,
+    dodged: {},
+    revengeAsks: 0,
     lastTick: Date.now(),
     scriptAttackAt: null,
     scriptDone: false,
@@ -57,33 +61,34 @@ function freshSquadMembers(r) {
 
 function load() {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || null;
+    const s = JSON.parse(localStorage.getItem(KEY));
+    return s && (s.player === null || s.player?.pts !== undefined) ? s : null;
   } catch {
     return null;
   }
 }
 
-// ---------- world simulation (rival colleges keep fighting) ----------
+// ---------- world simulation ----------
 function simulateTick(state, events, { scripted = false } = {}) {
   const w = state.world;
   const me = state.player.college;
   const r = Math.random;
+  const contenders = (terr) => Object.entries(terr.energy).sort((a, b) => b[1] - a[1]);
 
   let attacker, tid, amount;
   if (scripted) {
-    // Guaranteed attack on one of your territories (for the Revenge Protocol moment)
     const mine = TERRITORIES.filter((t) => w.territories[t.id].owner === me && t.id !== "streak");
     if (!mine.length) return;
     tid = pick(mine).id;
     const terr = w.territories[tid];
-    attacker = Object.entries(terr.energy).filter(([c]) => c !== me).sort((a, b) => b[1] - a[1])[0][0];
+    attacker = contenders(terr).filter(([c]) => c !== me)[0][0];
     amount = terr.energy[me] - terr.energy[attacker] + 60 + Math.round(r() * 80);
   } else {
-    attacker = pick(COLLEGE_IDS);
     const targets = TERRITORIES.filter((t) => t.id !== "streak");
-    // rivals target your college's land more often
-    const mine = targets.filter((t) => w.territories[t.id].owner === me && attacker !== me);
-    tid = mine.length && r() < 0.45 ? pick(mine).id : pick(targets).id;
+    const mine = targets.filter((t) => w.territories[t.id].owner === me);
+    tid = mine.length && r() < 0.4 ? pick(mine).id : pick(targets).id;
+    const top = contenders(w.territories[tid]).slice(0, 4).map(([c]) => c);
+    attacker = r() < 0.8 ? pick(top) : pick(COLLEGE_IDS);
     amount = Math.round(20 + r() * (attacker === me ? 70 : 90));
   }
 
@@ -91,24 +96,22 @@ function simulateTick(state, events, { scripted = false } = {}) {
   const before = terr.owner;
   terr.energy[attacker] += amount;
   const after = ownerOf(terr.energy);
-  const tname = TERRITORIES.find((t) => t.id === tid).name;
 
   if (after !== before) {
     terr.owner = after;
-    w.feed.unshift({ t: Date.now(), text: `${after} captured ${tname} from ${before}`, col: after, kind: "capture" });
+    w.feed.unshift({ t: Date.now(), text: `${after} captured ${tName(tid)} from ${before}`, col: after, kind: "capture" });
     if (before === me) events.push({ type: "lost", tid, from: after });
     if (after === me) events.push({ type: "teamCapture", tid });
   } else if (r() < 0.35) {
     w.feed.unshift({
       t: Date.now(),
-      text: attacker === before ? `${attacker} reinforced ${tname}` : `${attacker} is attacking ${tname}`,
+      text: attacker === before ? `${attacker} reinforced ${tName(tid)}` : `${attacker} is attacking ${tName(tid)}`,
       col: attacker,
       kind: attacker === before ? "info" : "attack",
     });
   }
   w.feed = w.feed.slice(0, 40);
 
-  // squadmates contribute too
   if (state.squad && r() < 0.4) {
     const m = pick(state.squad.members);
     m.energy += Math.round(10 + r() * 40);
@@ -117,20 +120,24 @@ function simulateTick(state, events, { scripted = false } = {}) {
 
 export function GameProvider({ children }) {
   const [state, setState] = useState(() => load() || { player: null });
-  const [toast, setToast] = useState(null);
+  const [island, setIsland] = useState(null);
+  const [modal, setModal] = useState(null);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const islandTimer = useRef(null);
 
-  const notify = useCallback((msg, kind = "info") => {
-    setToast({ msg, kind, id: Date.now() });
-    setTimeout(() => setToast((t) => (t && Date.now() - t.id > 2900 ? null : t)), 3000);
+  /** Dynamic Island alert. kind: info | success | reward | capture | revenge | cheat */
+  const flash = useCallback((title, { kind = "info", sub = "", ms = 3200 } = {}) => {
+    clearTimeout(islandTimer.current);
+    setIsland({ title, sub, kind, id: Date.now() });
+    islandTimer.current = setTimeout(() => setIsland(null), ms);
   }, []);
+  const notify = useCallback((msg, kind = "success") => flash(msg, { kind }), [flash]);
 
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(state));
   }, [state]);
 
-  // Apply events (lost territory => Revenge Protocol)
   const handleEvents = (s, events, silent = false) => {
     for (const e of events) {
       if (e.type === "lost" && (!s.world.revenge || s.world.revenge.endsAt < Date.now())) {
@@ -138,12 +145,15 @@ export function GameProvider({ children }) {
         if (!silent) {
           sfx.alarm();
           if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+          setTimeout(() => flash(`${e.from} took ${tName(e.tid)}`, { kind: "revenge", sub: "Revenge Protocol activated", ms: 5000 }), 0);
         }
+      }
+      if (e.type === "teamCapture" && !silent) {
+        setTimeout(() => flash(`${s.player.college} captured ${tName(e.tid)}`, { kind: "capture" }), 0);
       }
     }
   };
 
-  // Live ticking
   useEffect(() => {
     if (!state.player) return;
     const id = setInterval(() => {
@@ -154,10 +164,8 @@ export function GameProvider({ children }) {
         const scripted = s.world.scriptAttackAt && !s.world.scriptDone && Date.now() > s.world.scriptAttackAt;
         simulateTick(s, events, { scripted });
         if (scripted) s.world.scriptDone = true;
-        // expire revenge
         if (s.world.revenge && s.world.revenge.endsAt < Date.now()) {
-          const tn = TERRITORIES.find((t) => t.id === s.world.revenge.tid).name;
-          s.world.feed.unshift({ t: Date.now(), text: `Revenge window for ${tn} closed`, col: s.player.college, kind: "info" });
+          s.world.feed.unshift({ t: Date.now(), text: `Revenge window for ${tName(s.world.revenge.tid)} closed`, col: s.player.college, kind: "info" });
           s.world.revenge = null;
         }
         handleEvents(s, events);
@@ -168,7 +176,6 @@ export function GameProvider({ children }) {
     return () => clearInterval(id);
   }, [!!state.player]);
 
-  // "While you were away" — simulate time passed since last visit
   useEffect(() => {
     if (!state.player) return;
     const gap = Date.now() - (state.world.lastTick || Date.now());
@@ -178,7 +185,6 @@ export function GameProvider({ children }) {
       const events = [];
       const ticks = Math.min(60, Math.floor(gap / TICK_MS));
       for (let i = 0; i < ticks; i++) simulateTick(s, events);
-      // make sure the comeback story starts: at least one loss after a long break
       if (!events.some((e) => e.type === "lost") && gap > 10 * 60 * 1000) simulateTick(s, events, { scripted: true });
       handleEvents(s, events, true);
       s.away = {
@@ -191,40 +197,20 @@ export function GameProvider({ children }) {
     });
   }, []);
 
-  // Daily reset for missions
   useEffect(() => {
     if (state.player && state.missions?.day !== today()) setState((p) => ({ ...p, missions: freshMissions() }));
   }, [state.player]);
 
-  // ---------- actions ----------
-  const join = ({ tag, avatar, college }) => {
-    const s = {
-      player: {
-        tag, avatar, college, xp: 0, coins: 100, streak: 0, lastDay: null, shields: 0,
-        titles: [], history: [], best: {}, comebackBoost: false, played: 0, wins: 0, joinedAt: Date.now(),
-      },
-      world: freshWorld(college),
-      missions: freshMissions(),
-      squad: null,
-      tournaments: [],
-      away: null,
-    };
-    setState(s);
+  // ---------- helpers ----------
+  const award = (s, id) => {
+    if (s.player.titles.includes(id)) return false;
+    s.player.titles.push(id);
+    return true;
   };
-
-  const award = (s, titleId) => {
-    if (!s.player.titles.includes(titleId)) {
-      s.player.titles.push(titleId);
-      return true;
-    }
-    return false;
-  };
-
   const bumpMission = (s, id, by) => {
     const m = s.missions?.items.find((x) => x.id === id);
     if (m) m.progress = Math.min(m.goal, m.progress + by);
   };
-
   const touchStreak = (s) => {
     const p = s.player;
     const t = today();
@@ -237,191 +223,257 @@ export function GameProvider({ children }) {
       note = "Streak shield used — your streak is safe";
     } else p.streak = 1;
     p.lastDay = t;
-    if (p.streak > 0 && p.streak % 3 === 0) {
+    if (p.streak % 3 === 0) {
       p.shields = Math.min(3, p.shields + 1);
       note = `${p.streak}-day streak! +1 streak shield`;
     }
     if (p.streak >= 3) award(s, "loyal");
     return note;
   };
-
-  /**
-   * Record a finished challenge.
-   * Returns a summary used by the results screen.
-   */
-  const finishChallenge = ({ tid, game, score, target, mode = "war", multiplier = 1, label }) => {
-    const prev = stateRef.current;
-    const s = structuredClone(prev);
-    const p = s.player;
-    const me = p.college;
-    const result = { score, target, won: score >= target, newTitles: [], captured: false, defended: false, comeback: false };
-
-    const boost = p.comebackBoost ? 1.2 : 1;
-    const factor = 1;
-    const energy = Math.round(score * factor * multiplier * boost);
-    result.energy = energy;
-    result.boosted = boost > 1;
-    p.comebackBoost = false;
-
-    // Territory battle
-    if (tid && s.world.territories[tid]) {
-      const terr = s.world.territories[tid];
-      const before = terr.owner;
-      const rivalTop = Object.entries(terr.energy).filter(([c]) => c !== me).sort((a, b) => b[1] - a[1])[0];
-      const wasClose = before === me && rivalTop[1] > terr.energy[me] * 0.9;
-      terr.energy[me] += energy;
-      const after = ownerOf(terr.energy);
-      terr.owner = after;
-      const tname = TERRITORIES.find((t) => t.id === tid).name;
-      result.before = before;
-      result.after = after;
-      result.gap = after === me ? 0 : terr.energy[after] - terr.energy[me];
-
-      if (before !== me && after === me) {
-        result.captured = true;
-        s.world.feed.unshift({ t: Date.now(), text: `${p.tag} captured ${tname} for ${me}!`, col: me, kind: "capture" });
-        if (award(s, "conqueror")) result.newTitles.push("conqueror");
-        if (s.world.revenge?.tid === tid && s.world.revenge.endsAt > Date.now()) {
-          result.comeback = true;
-          s.world.revenge = null;
-          p.coins += 150;
-          p.xp += 150;
-          if (award(s, "comeback")) result.newTitles.push("comeback");
-          s.world.feed.unshift({ t: Date.now(), text: `REVENGE! ${me} took back ${tname}`, col: me, kind: "capture" });
-        }
-      } else if (wasClose) {
-        result.defended = true;
-        if (award(s, "defender")) result.newTitles.push("defender");
-        s.world.feed.unshift({ t: Date.now(), text: `${p.tag} defended ${tname} for ${me}`, col: me, kind: "info" });
-      } else {
-        s.world.feed.unshift({ t: Date.now(), text: `${p.tag} added ${energy} energy to ${tname}`, col: me, kind: "info" });
-      }
-      s.world.feed = s.world.feed.slice(0, 40);
-    }
-
-    // XP, coins, best, history
-    let xp = 20 + Math.round(score / 8);
-    if (result.won) {
-      xp += 30;
-      p.wins += 1;
-      if (award(s, "first-blood")) result.newTitles.push("first-blood");
-    } else {
-      // Losing gives comeback fuel: XP + 20% energy boost next run
-      xp += 15;
-      p.comebackBoost = true;
-      result.fuel = true;
-    }
-    if (result.captured) xp += 60;
-    const tierBefore = tierFor(p.xp).name;
-    p.xp += xp;
-    p.coins += result.won ? 20 : 8;
-    result.xp = xp;
-    result.tierUp = tierFor(p.xp).name !== tierBefore ? tierFor(p.xp).name : null;
-
-    const best = p.best[game] || 0;
-    result.best = best;
-    result.newBest = score > best;
-    if (score > best) p.best[game] = score;
-
-    p.played += 1;
-    p.history.unshift({ t: Date.now(), game, score, won: result.won, label: label || mode, energy });
-    p.history = p.history.slice(0, 25);
-
-    bumpMission(s, "play", 1);
-    bumpMission(s, "energy", energy);
-    result.streakNote = touchStreak(s);
-
-    // first game ever => a rival attack arrives shortly after (Revenge Protocol)
-    if (!s.world.scriptAttackAt) s.world.scriptAttackAt = Date.now() + 25000;
-
+  const update = (fn) => {
+    const s = structuredClone(stateRef.current);
+    const out = fn(s);
+    stateRef.current = s;
     setState(s);
-    return result;
+    return out;
   };
 
+  // ---------- actions ----------
+  const join = ({ tag, avatar, college }) => {
+    setState({
+      player: {
+        tag, avatar, college, xp: 0, pts: START_PTS, streak: 0, lastDay: null, shields: 0,
+        titles: [], history: [], best: {}, comebackBoost: false, played: 0, wins: 0, revengeWins: 0,
+        daily: { next: 0, last: null }, fairplay: { score: 100, flags: [] }, joinedAt: Date.now(),
+      },
+      world: freshWorld(college),
+      missions: freshMissions(),
+      squad: null,
+      tournaments: [],
+      away: null,
+    });
+  };
+
+  const canStake = (amount) => {
+    if ((stateRef.current.player?.pts || 0) >= amount) return true;
+    setModal({ type: "broke", need: amount });
+    return false;
+  };
+
+  /** Record a finished battle and settle the match pot. */
+  const finishChallenge = ({ tid, game, score, target, mode = "war", multiplier = 1, label, pot = 0, revenge = false }) =>
+    update((s) => {
+      const p = s.player;
+      const me = p.college;
+      const result = { score, target, won: score >= target, newTitles: [], captured: false, defended: false, comeback: false };
+
+      const boost = p.comebackBoost ? 1.2 : 1;
+      const energy = Math.round(score * multiplier * boost);
+      result.energy = energy;
+      result.boosted = boost > 1;
+      p.comebackBoost = false;
+
+      if (pot) {
+        const { stake, bonus, payout } = potMath(pot, revenge);
+        result.pot = { pot, stake, bonus, payout, revenge, net: result.won ? payout - stake : -stake };
+        p.pts = Math.max(0, p.pts + result.pot.net);
+      }
+
+      if (tid && s.world.territories[tid]) {
+        const terr = s.world.territories[tid];
+        const before = terr.owner;
+        const rivalTop = Object.entries(terr.energy).filter(([c]) => c !== me).sort((a, b) => b[1] - a[1])[0];
+        const wasClose = before === me && rivalTop[1] > terr.energy[me] * 0.9;
+        terr.energy[me] += energy;
+        const after = ownerOf(terr.energy);
+        terr.owner = after;
+        result.before = before;
+        result.after = after;
+        result.gap = after === me ? 0 : terr.energy[after] - terr.energy[me];
+
+        if (before !== me && after === me) {
+          result.captured = true;
+          s.world.feed.unshift({ t: Date.now(), text: `${p.tag} captured ${tName(tid)} for ${me}!`, col: me, kind: "capture" });
+          if (award(s, "conqueror")) result.newTitles.push("conqueror");
+          if (s.world.revenge?.tid === tid && s.world.revenge.endsAt > Date.now()) {
+            result.comeback = true;
+            s.world.revenge = null;
+            p.xp += 150;
+            p.revengeWins += 1;
+            if (award(s, "comeback")) result.newTitles.push("comeback");
+            s.world.feed.unshift({ t: Date.now(), text: `REVENGE! ${me} took back ${tName(tid)}`, col: me, kind: "capture" });
+          }
+        } else if (wasClose) {
+          result.defended = true;
+          if (award(s, "defender")) result.newTitles.push("defender");
+          s.world.feed.unshift({ t: Date.now(), text: `${p.tag} defended ${tName(tid)} for ${me}`, col: me, kind: "info" });
+        } else {
+          s.world.feed.unshift({ t: Date.now(), text: `${p.tag} added ${energy} energy to ${tName(tid)}`, col: me, kind: "info" });
+        }
+        s.world.feed = s.world.feed.slice(0, 40);
+      }
+
+      let xp = 20 + Math.round(score / 8);
+      if (result.won) {
+        xp += 30;
+        p.wins += 1;
+        if (award(s, "first-blood")) result.newTitles.push("first-blood");
+      } else {
+        xp += 15;
+        p.comebackBoost = true;
+        result.fuel = true;
+      }
+      if (result.captured) xp += 60;
+      const tierBefore = tierFor(p.xp).name;
+      p.xp += xp;
+      result.xp = xp;
+      result.tierUp = tierFor(p.xp).name !== tierBefore ? tierFor(p.xp).name : null;
+
+      const best = p.best[game] || 0;
+      result.best = best;
+      result.newBest = score > best;
+      if (score > best) p.best[game] = score;
+
+      p.played += 1;
+      p.history.unshift({ t: Date.now(), game, score, won: result.won, label: label || mode, energy, net: result.pot?.net });
+      p.history = p.history.slice(0, 25);
+
+      bumpMission(s, "play", 1);
+      bumpMission(s, "energy", energy);
+      result.streakNote = touchStreak(s);
+      if (!s.world.scriptAttackAt) s.world.scriptAttackAt = Date.now() + 25000;
+      return result;
+    });
+
+  /** FairPlay Sentinel: invalidate the match, forfeit the stake, log a flag. */
+  const flagCheat = (reason, stake = 0) => {
+    update((s) => {
+      const fp = s.player.fairplay;
+      fp.score = Math.max(0, fp.score - 7);
+      fp.flags.unshift({ t: Date.now(), reason });
+      fp.flags = fp.flags.slice(0, 10);
+      s.player.pts = Math.max(0, s.player.pts - stake);
+    });
+    sfx.siren();
+    if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+    flash("FairPlay Sentinel", { kind: "cheat", sub: reason, ms: 4200 });
+  };
+
+  /** Revenge needs the rival's consent. The first request is always accepted (demo-friendly). */
+  const requestRevenge = () =>
+    update((s) => {
+      const rv = s.world.revenge;
+      if (!rv || rv.endsAt < Date.now()) return { accepted: false, expired: true };
+      const until = s.world.dodged[rv.from] || 0;
+      if (until > Date.now()) return { accepted: false, cooldown: until - Date.now(), rival: rv.from };
+      s.world.revengeAsks += 1;
+      const accepted = s.world.revengeAsks === 1 || Math.random() > 0.3;
+      if (!accepted) {
+        s.world.dodged[rv.from] = Date.now() + DODGE_COOLDOWN_MS;
+        s.world.feed.unshift({ t: Date.now(), text: `${rv.from} dodged ${s.player.college}'s revenge challenge`, col: rv.from, kind: "attack" });
+      }
+      return { accepted, rival: rv.from, cooldown: accepted ? 0 : DODGE_COOLDOWN_MS };
+    });
+
   const checkIn = () => {
-    const s = structuredClone(stateRef.current);
-    const p = s.player;
-    if (p.lastCheckIn === today()) return false;
-    p.lastCheckIn = today();
-    const terr = s.world.territories.streak;
-    terr.energy[p.college] += 150 + p.streak * 20;
-    terr.owner = ownerOf(terr.energy);
-    p.xp += 25;
-    p.coins += 15;
-    const note = touchStreak(s);
-    s.world.feed.unshift({ t: Date.now(), text: `${p.tag} checked in at Streak City`, col: p.college, kind: "info" });
-    setState(s);
-    notify(note || `Checked in! Day ${p.streak} streak 🔥`, "success");
+    if (stateRef.current.player.lastCheckIn === today()) return false;
+    const note = update((d) => {
+      const p = d.player;
+      p.lastCheckIn = today();
+      const terr = d.world.territories.streak;
+      terr.energy[p.college] += 150 + p.streak * 20;
+      terr.owner = ownerOf(terr.energy);
+      p.xp += 25;
+      d.world.feed.unshift({ t: Date.now(), text: `${p.tag} checked in at Streak City`, col: p.college, kind: "info" });
+      return touchStreak(d);
+    });
     sfx.claim();
+    flash(note || "Checked in at Streak City 🔥", { kind: "reward" });
     return true;
   };
 
-  const claimMission = (id) => {
-    const s = structuredClone(stateRef.current);
-    const m = s.missions.items.find((x) => x.id === id);
-    if (!m || m.claimed || m.progress < m.goal) return;
-    m.claimed = true;
-    s.player.xp += m.xp;
-    s.player.coins += m.coins;
-    setState(s);
+  /** 7-day login rewards. Loss-safe: a missed day pauses the ladder instead of resetting it. */
+  const claimDaily = () => {
+    const p = stateRef.current.player;
+    if (p.daily.last === today()) return;
+    const day = p.daily.next;
+    const amount = DAILY_REWARDS[day];
+    update((s) => {
+      s.player.pts += amount;
+      s.player.daily = { next: (day + 1) % 7, last: today() };
+      touchStreak(s);
+    });
     sfx.claim();
-    notify(`+${m.xp} XP · +${m.coins} coins`, "success");
+    flash(`+${amount.toLocaleString("en-IN")} PTS`, { kind: "reward", sub: `Day ${day + 1} reward claimed` });
   };
 
-  const sentDuel = () => {
-    setState((prev) => {
-      const s = structuredClone(prev);
+  const watchAd = () => setModal({ type: "ad" });
+  const finishAd = () => {
+    update((s) => {
+      s.player.pts += AD_REWARD;
+    });
+    setModal(null);
+    sfx.coin();
+    flash(`+${AD_REWARD} PTS`, { kind: "reward", sub: "Sponsor reward" });
+  };
+
+  const claimMission = (id) => {
+    const m = stateRef.current.missions.items.find((x) => x.id === id);
+    if (!m || m.claimed || m.progress < m.goal) return;
+    update((s) => {
+      const mm = s.missions.items.find((x) => x.id === id);
+      mm.claimed = true;
+      s.player.xp += mm.xp;
+      s.player.pts += mm.pts;
+    });
+    sfx.claim();
+    flash(`+${m.pts} PTS · +${m.xp} XP`, { kind: "reward", sub: "Mission complete" });
+  };
+
+  const sentDuel = () =>
+    update((s) => {
       bumpMission(s, "duel", 1);
       award(s, "duelist");
-      return s;
     });
-  };
 
   const createSquad = (name) => {
-    setState((prev) => {
-      const s = structuredClone(prev);
-      const r = rng(name);
-      s.squad = { name, code: code(5), members: freshSquadMembers(r), createdAt: Date.now() };
+    update((s) => {
+      s.squad = { name, code: code(5), members: freshSquadMembers(rng(name)), createdAt: Date.now() };
       award(s, "squad");
-      return s;
     });
-    notify("Squad created — invite your friends!", "success");
+    notify("Squad created — invite your friends!");
   };
-
   const joinSquad = (squadCode, name) => {
-    setState((prev) => {
-      const s = structuredClone(prev);
-      const r = rng(squadCode);
-      s.squad = { name: name || `Squad ${squadCode}`, code: squadCode, members: freshSquadMembers(r), createdAt: Date.now() };
-      return s;
+    update((s) => {
+      s.squad = { name: name || `Squad ${squadCode}`, code: squadCode, members: freshSquadMembers(rng(squadCode)), createdAt: Date.now() };
     });
-    notify("You joined the squad!", "success");
+    notify("You joined the squad!");
   };
+  const leaveSquad = () => update((s) => (s.squad = null));
 
-  const leaveSquad = () => setState((p) => ({ ...p, squad: null }));
-
-  const saveTournament = (t) => {
-    setState((prev) => {
-      const s = structuredClone(prev);
+  const saveTournament = (t, ptsDelta = 0) =>
+    update((s) => {
       const i = s.tournaments.findIndex((x) => x.id === t.id);
       if (i >= 0) s.tournaments[i] = t;
       else s.tournaments.unshift(t);
       if (t.champion?.isYou) award(s, "champion");
-      return s;
+      s.player.pts = Math.max(0, s.player.pts + ptsDelta);
     });
-  };
 
-  const dismissAway = () => setState((p) => ({ ...p, away: null }));
+  const dismissAway = () => update((s) => (s.away = null));
 
-  const triggerAttack = () => {
-    setState((prev) => {
-      const s = structuredClone(prev);
+  const triggerAttack = () =>
+    update((s) => {
       const events = [];
       simulateTick(s, events, { scripted: true });
       s.world.revenge = null;
+      s.world.dodged = {};
       handleEvents(s, events);
-      return s;
     });
+
+  const drainPoints = () => {
+    update((s) => (s.player.pts = 0));
+    flash("Balance drained to 0 PTS", { kind: "info", sub: "Demo: try the recovery flow" });
   };
 
   const reset = () => {
@@ -431,20 +483,10 @@ export function GameProvider({ children }) {
 
   const value = {
     ...state,
-    toast,
-    notify,
-    join,
-    finishChallenge,
-    checkIn,
-    claimMission,
-    sentDuel,
-    createSquad,
-    joinSquad,
-    leaveSquad,
-    saveTournament,
-    dismissAway,
-    triggerAttack,
-    reset,
+    island, flash, notify, modal, setModal,
+    join, canStake, finishChallenge, flagCheat, requestRevenge, checkIn, claimDaily, watchAd, finishAd,
+    claimMission, sentDuel, createSquad, joinSquad, leaveSquad, saveTournament, dismissAway,
+    triggerAttack, drainPoints, reset,
     college: state.player ? COLLEGES[state.player.college] : null,
   };
 
