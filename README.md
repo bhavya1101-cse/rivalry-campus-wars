@@ -156,15 +156,6 @@ npm run dev      # http://localhost:5173
 npm run build    # production build in dist/
 ```
 
-## 🎬 3-minute demo script
-
-1. **Enter the war** → pick a tag, avatar and college (12 options).
-2. **War Room** → tap an enemy territory → pick a **2K pot** → play **Reflex Rush** (watch the ghost bar and dodge the bombs) → result shows the **+PTS pot**.
-3. About 25 seconds later the **Dynamic Island** expands: *"CVR took Speed Zone — Revenge Protocol."* Tap it → the rival **accepts** → half-stake revenge battle → *Comeback King*.
-4. Play **Bomb Vault** (cut at 3.00s blind) or **Chaos District** for a laugh.
-5. **Profile → Demo controls:** *Simulate cheat alert* (siren plus FairPlay alert) → *Drain to 0 PTS* → start a battle → recovery modal → **watch ad +250** → you can afford a 1K revenge again.
-6. **Ranks** → Colleges → tap BVRIT → campus board ("You are #N") → All Hyderabad → **Duel** a rival.
-
 ## 🧲 Retention roadmap (next ideas)
 
 | Idea | Why it brings students back |
@@ -186,7 +177,7 @@ npm run build    # production build in dist/
 - Weekly seasons with college trophies and st. rewards
 - More games plugged into the same territory system, including existing st. games like Spell Path
 
-## 👥 Team (Bhavya Sri & teammate)
+## 👥 Team (Bhavya Sri & Shashank)
 
 A team of two at st. Product Hackathon 2026, ST HQ Madhapur, Hyderabad: a gamer who designed the game feel and rewards, and a developer who built the platform.
 
